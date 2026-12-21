@@ -1,0 +1,27 @@
+meta {
+  name: Bruno finaliza sin exito el primer rescate
+  type: http
+  seq: 15
+}
+
+post {
+  url: {{baseUrl}}/misiones/{{misionRiberaRescate1}}/finalizacion
+  body: json
+  auth: none
+}
+
+headers {
+  X-Usuario: J1
+}
+
+body:json {
+  {
+    "resultado": "NO_SATISFACTORIO",
+    "tareas_realizadas": "El agua impidio llegar"
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.resultado: eq "NO_SATISFACTORIO"
+}

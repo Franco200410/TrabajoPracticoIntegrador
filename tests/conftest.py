@@ -3,7 +3,7 @@ from datetime import datetime
 
 from app.avisos.service import ServicioAvisos
 from app.bitacora.domain import PerfilUsuario
-from app.bitacora.service import ServicioBitacora
+from app.bitacora.service import ServicioBitacora, ServicioHistorial
 from app.emergencias.service import ServicioEmergencias, ServicioMisiones
 from app.identidad.domain import Usuario
 from app.internal.carga_inicial import cargarRecursosDemo
@@ -69,6 +69,10 @@ def servicio_misiones(repositorios, reloj, ids):
 def servicio_recursos(repositorios, reloj, ids):
     bitacora = ServicioBitacora(repositorios.bitacora, ids)
     return ServicioRecursos(repositorios.recursos, bitacora, reloj, ids)
+
+@pytest.fixture
+def servicio_historial(repositorios):
+    return ServicioHistorial(repositorios.bitacora, repositorios.recursos)
 
 @pytest.fixture
 def ana():

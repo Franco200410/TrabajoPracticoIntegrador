@@ -1,0 +1,19 @@
+meta {
+  name: Responsable retira a Hugo de U4
+  type: http
+  seq: 11
+}
+
+delete {
+  url: {{baseUrl}}/unidades/U4/integrantes/P8
+  body: none
+  auth: none
+}
+
+headers {
+  X-Usuario: RR1
+}
+
+assert {
+  res.status: eq 200
+}

@@ -1,0 +1,35 @@
+meta {
+  name: PV17 Historial completo de la emergencia
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{baseUrl}}/historial?recurso_id={{emergenciaRibera}}
+  body: none
+  auth: none
+}
+
+headers {
+  X-Usuario: S1
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("registra cada paso con actor, fecha y recursos", function() {
+    var ops = res.body.map(function(r) { return r.operacion; });
+    ["CREAR_EMERGENCIA", "CREAR_MISION", "ASIGNAR_MISION", "REASIGNAR_MISION", "CANCELAR_MISION",
+     "INICIAR_MISION", "FINALIZAR_MISION", "CERRAR_EMERGENCIA"].forEach(function(op) {
+      expect(ops).to.include(op);
+    });
+    res.body.forEach(function(r) {
+      expect(r.actor_id).to.be.a("string");
+      expect(r.fecha_hora).to.be.a("string");
+      expect(r.recursos.length).to.be.above(0);
+    });
+    bru.setVar("historialRibera", JSON.stringify(res.body));
+  });
+}

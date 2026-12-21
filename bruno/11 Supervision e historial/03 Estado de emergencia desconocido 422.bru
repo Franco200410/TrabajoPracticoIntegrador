@@ -1,0 +1,19 @@
+meta {
+  name: Estado de emergencia desconocido (422)
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/emergencias?estado=SUSPENDIDA
+  body: none
+  auth: none
+}
+
+headers {
+  X-Usuario: S1
+}
+
+assert {
+  res.status: eq 422
+}

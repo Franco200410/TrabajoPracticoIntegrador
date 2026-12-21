@@ -1,0 +1,27 @@
+meta {
+  name: PV16 La cerrada no admite nuevas misiones (409)
+  type: http
+  seq: 23
+}
+
+post {
+  url: {{baseUrl}}/emergencias/{{emergenciaRibera}}/misiones
+  body: json
+  auth: none
+}
+
+headers {
+  X-Usuario: O1
+}
+
+body:json {
+  {
+    "tipo_mision": "RESCATE",
+    "objetivo": "Otra"
+  }
+}
+
+assert {
+  res.status: eq 409
+  res.body.error: eq "EmergenciaCerradaError"
+}

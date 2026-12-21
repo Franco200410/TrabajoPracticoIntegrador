@@ -1,7 +1,7 @@
 from fastapi import Depends, Header, Request
 
 from app.avisos.service import ServicioAvisos
-from app.bitacora.service import ServicioBitacora
+from app.bitacora.service import ServicioBitacora, ServicioHistorial
 from app.comun.errores import NoAutenticadoError
 from app.emergencias.service import ServicioEmergencias, ServicioMisiones
 from app.internal.reloj import Reloj, GeneradorIdentificadores
@@ -30,6 +30,10 @@ def obtener_usuario(x_usuario: str | None = Header(default=None),
 
 def obtener_servicio_bitacora(repositorios=Depends(obtener_repositorios)) -> ServicioBitacora:
     return ServicioBitacora(repositorios.bitacora, GeneradorIdentificadores())
+
+
+def obtener_servicio_historial(repositorios=Depends(obtener_repositorios)) -> ServicioHistorial:
+    return ServicioHistorial(repositorios.bitacora, repositorios.recursos)
 
 
 def obtener_servicio_avisos(repositorios=Depends(obtener_repositorios),

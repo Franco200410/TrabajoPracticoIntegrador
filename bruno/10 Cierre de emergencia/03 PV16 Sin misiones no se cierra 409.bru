@@ -1,0 +1,20 @@
+meta {
+  name: PV16 Sin misiones no se cierra (409)
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/emergencias/{{emergenciaRibera}}/cierre
+  body: none
+  auth: none
+}
+
+headers {
+  X-Usuario: S1
+}
+
+assert {
+  res.status: eq 409
+  res.body.error: eq "EmergenciaNoCerrableError"
+}

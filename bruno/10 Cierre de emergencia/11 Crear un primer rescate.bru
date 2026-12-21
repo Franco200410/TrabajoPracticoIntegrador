@@ -1,0 +1,30 @@
+meta {
+  name: Crear un primer rescate
+  type: http
+  seq: 11
+}
+
+post {
+  url: {{baseUrl}}/emergencias/{{emergenciaRibera}}/misiones
+  body: json
+  auth: none
+}
+
+headers {
+  X-Usuario: O1
+}
+
+body:json {
+  {
+    "tipo_mision": "RESCATE",
+    "objetivo": "Rescatar vecinos aislados"
+  }
+}
+
+assert {
+  res.status: eq 201
+}
+
+vars:post-response {
+  misionRiberaRescate1: res.body.identificador
+}

@@ -1,0 +1,23 @@
+meta {
+  name: PV17 La reasignacion conserva unidad anterior y nueva
+  type: http
+  seq: 8
+}
+
+get {
+  url: {{baseUrl}}/historial?recurso_id={{misionRiberaEvacuacion}}&operacion=REASIGNAR_MISION
+  body: none
+  auth: none
+}
+
+headers {
+  X-Usuario: S1
+}
+
+assert {
+  res.status: eq 200
+  res.body: length 1
+  res.body[0].actor_id: eq "O1"
+  res.body[0].cambios[0].valor_anterior: eq "U3"
+  res.body[0].cambios[0].valor_nuevo: eq "U4"
+}

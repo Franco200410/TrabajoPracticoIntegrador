@@ -1,0 +1,19 @@
+meta {
+  name: Un operador no cierra emergencias (403)
+  type: http
+  seq: 21
+}
+
+post {
+  url: {{baseUrl}}/emergencias/{{emergenciaRibera}}/cierre
+  body: none
+  auth: none
+}
+
+headers {
+  X-Usuario: O1
+}
+
+assert {
+  res.status: eq 403
+}

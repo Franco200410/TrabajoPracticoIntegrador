@@ -1,0 +1,26 @@
+meta {
+  name: La cerrada ya no figura entre las abiertas
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/emergencias/abiertas
+  body: none
+  auth: none
+}
+
+headers {
+  X-Usuario: S1
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("no incluye la emergencia cerrada", function() {
+    var ids = res.body.map(function(e) { return e.identificador; });
+    expect(ids).to.not.include(bru.getVar("emergenciaRibera"));
+  });
+}

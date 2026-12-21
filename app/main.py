@@ -5,6 +5,7 @@ from dotenv import load_dotenv
 from fastapi import FastAPI
 
 from app.avisos.router import router as avisos_router
+from app.bitacora.router import router as bitacora_router
 from app.comun.domain import CrceError
 from app.emergencias.router import router as emergencias_router
 from app.recursos.router import router as recursos_router
@@ -44,6 +45,7 @@ app.add_exception_handler(CrceError, manejarErrorDeNegocio)
 app.include_router(avisos_router)
 app.include_router(emergencias_router)
 app.include_router(recursos_router)
+app.include_router(bitacora_router)
 
 
 @app.get("/")

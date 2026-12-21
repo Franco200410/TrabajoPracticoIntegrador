@@ -1,0 +1,19 @@
+meta {
+  name: Bruno inicia el segundo rescate
+  type: http
+  seq: 19
+}
+
+post {
+  url: {{baseUrl}}/misiones/{{misionRiberaRescate2}}/inicio
+  body: none
+  auth: none
+}
+
+headers {
+  X-Usuario: J1
+}
+
+assert {
+  res.status: eq 200
+}

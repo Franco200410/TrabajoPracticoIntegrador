@@ -1,12 +1,19 @@
 from app.avisos.domain import Operador
 from app.bitacora.domain import PerfilUsuario
-from app.comun.domain import CatalogoInvalidoError
+from app.comun.domain import CatalogoInvalidoError, DatoInvalidoError
 from app.comun.errores import NoEncontradoError, PermisoDenegadoError
 from app.emergencias.domain import (
+    EstadoEmergencia,
     JefeUnidad,
+    Supervisor,
     MisionEvacuacion,
     MisionRescate,
     MisionAsistenciaSanitaria,
+    MisionPendiente,
+    MisionAsignada,
+    MisionEnEjecucion,
+    MisionFinalizada,
+    MisionCancelada,
     emergenciasAbiertasPorPrioridad,
 )
 from app.emergencias.schemas import (
@@ -30,6 +37,17 @@ class ServicioEmergencias:
         usuario.exigir_perfil(PerfilUsuario.OPERADOR, PerfilUsuario.SUPERVISOR)
         abiertas = emergenciasAbiertasPorPrioridad(self._emergencias.listar_abiertas())
         return [EmergenciaResumenSchema.from_domain(emergencia) for emergencia in abiertas]
+
+    # CU-21: el supervisor ve todas las emergencias; las abiertas primero, por prioridad
+    def listar_emergencias(self, usuario, estado=None):
+        usuario.exigir_perfil(PerfilUsuario.SUPERVISOR)
+        abiertas = ()
+        cerradas = ()
+        if estado is None or estado == EstadoEmergencia.ABIERTA:
+            abiertas = emergenciasAbiertasPorPrioridad(self._emergencias.listar_abiertas())
+        if estado is None or estado == EstadoEmergencia.CERRADA:
+            cerradas = tuple(self._emergencias.listar_cerradas())
+        return [EmergenciaResumenSchema.from_domain(emergencia) for emergencia in abiertas + cerradas]
 
     def obtener_emergencia(self, usuario, emergencia_id):
         usuario.exigir_perfil(PerfilUsuario.OPERADOR, PerfilUsuario.SUPERVISOR)
@@ -74,6 +92,19 @@ class ServicioEmergencias:
                                  [("MISION", mision.identificador), ("EMERGENCIA", emergencia.identificador)],
                                  [("estado", "", mision.estado.nombre), ("tipoMision", "", mision.tipo_mision)])
         return MisionDetalleSchema.from_domain(mision)
+
+    # CU-20: la emergencia verifica la regla de cierre (seccion 7.2); cerrada ya no vuelve a abrirse
+    def cerrar_emergencia(self, usuario, emergencia_id):
+        usuario.exigir_perfil(PerfilUsuario.SUPERVISOR)
+        emergencia = self._emergencias.obtener(emergencia_id)
+        if emergencia is None:
+            raise NoEncontradoError(f"No existe la emergencia {emergencia_id}")
+        ahora = self._reloj.ahora()
+        Supervisor(usuario.identificador, usuario.nombre).cerrar_emergencia(emergencia, ahora)
+        self._emergencias.guardar(emergencia)
+        self._bitacora.registrar(usuario, ahora, "CERRAR_EMERGENCIA", [("EMERGENCIA", emergencia.identificador)],
+                                 [("estado", EstadoEmergencia.ABIERTA.value, emergencia.estado.value)])
+        return EmergenciaDetalleSchema.from_domain(emergencia)
 
 
 class ServicioMisiones:
@@ -124,6 +155,22 @@ class ServicioMisiones:
                                   ("UNIDAD", nueva.identificador), ("EMERGENCIA", emergencia.identificador)],
                                  [("unidad", anterior.identificador, nueva.identificador)])
         return MisionDetalleSchema.from_domain(mision)
+
+    # CU-21: todas las misiones de todas las emergencias, con filtros opcionales
+    def listar_misiones(self, usuario, estado=None, unidad_id=None):
+        usuario.exigir_perfil(PerfilUsuario.OPERADOR, PerfilUsuario.SUPERVISOR)
+        if estado is not None and estado not in _ESTADOS_MISION:
+            raise DatoInvalidoError(f"El estado de mision {estado} no existe")
+        misiones = []
+        for emergencia in self._emergencias.listar_todas():
+            for mision in emergencia.misiones:
+                detalle = MisionDetalleSchema.from_domain(mision)
+                if estado is not None and detalle.estado != estado:
+                    continue
+                if unidad_id is not None and detalle.unidad_id != unidad_id:
+                    continue
+                misiones.append(detalle)
+        return sorted(misiones, key=lambda detalle: detalle.fecha_creacion, reverse=True)
 
     # CU-11: el estado de la mision decide si puede cancelarse y libera la unidad si la tenia
     def cancelar_mision(self, usuario, mision_id):
@@ -181,9 +228,11 @@ class ServicioMisiones:
         emergencia, mision = self._mision(mision_id)
         ahora = self._reloj.ahora()
         jefe.agregar_novedad(mision, datos.texto, ahora)
+        unidad = mision.unidad_asignada()
         self._emergencias.guardar(emergencia)
         self._bitacora.registrar(usuario, ahora, "REGISTRAR_NOVEDAD",
-                                 [("MISION", mision_id), ("EMERGENCIA", emergencia.identificador)],
+                                 [("MISION", mision_id), ("UNIDAD", unidad.identificador),
+                                  ("EMERGENCIA", emergencia.identificador)],
                                  [("novedades", str(len(mision.novedades) - 1), str(len(mision.novedades)))])
         return MisionDetalleSchema.from_domain(mision)
 
@@ -241,6 +290,10 @@ class ServicioMisiones:
         asignada = mision.unidad_asignada()
         return asignada is not None and asignada.identificador == unidad.identificador
 
+
+# Estados validos para filtrar misiones: los nombres que define cada clase de estado
+_ESTADOS_MISION = (MisionPendiente.nombre, MisionAsignada.nombre, MisionEnEjecucion.nombre,
+                   MisionFinalizada.nombre, MisionCancelada.nombre)
 
 def _buscarMision(emergencia, mision_id):
     for mision in emergencia.misiones:

@@ -1,0 +1,19 @@
+meta {
+  name: Fecha con formato invalido (422)
+  type: http
+  seq: 18
+}
+
+get {
+  url: {{baseUrl}}/historial?desde=ayer
+  body: none
+  auth: none
+}
+
+headers {
+  X-Usuario: S1
+}
+
+assert {
+  res.status: eq 422
+}

@@ -1,0 +1,30 @@
+meta {
+  name: Operador acepta el aviso
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/avisos/{{avisoRibera}}/aceptacion
+  body: json
+  auth: none
+}
+
+headers {
+  X-Usuario: O1
+}
+
+body:json {
+  {
+    "tipo_confirmado": "INUNDACION",
+    "gravedad_confirmada": "ALTA"
+  }
+}
+
+assert {
+  res.status: eq 201
+}
+
+vars:post-response {
+  emergenciaRibera: res.body.evaluacion.emergencia_id
+}

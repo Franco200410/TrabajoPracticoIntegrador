@@ -1,0 +1,19 @@
+meta {
+  name: Un operador no usa la vista general (403)
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/emergencias
+  body: none
+  auth: none
+}
+
+headers {
+  X-Usuario: O1
+}
+
+assert {
+  res.status: eq 403
+}

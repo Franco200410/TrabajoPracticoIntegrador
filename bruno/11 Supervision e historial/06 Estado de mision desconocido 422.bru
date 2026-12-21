@@ -1,0 +1,20 @@
+meta {
+  name: Estado de mision desconocido (422)
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{baseUrl}}/misiones?estado=Perdida
+  body: none
+  auth: none
+}
+
+headers {
+  X-Usuario: S1
+}
+
+assert {
+  res.status: eq 422
+  res.body.error: eq "DatoInvalidoError"
+}

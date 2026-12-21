@@ -1,0 +1,25 @@
+meta {
+  name: PV17 El historial de la emergencia no cambio
+  type: http
+  seq: 10
+}
+
+get {
+  url: {{baseUrl}}/historial?recurso_id={{emergenciaRibera}}
+  body: none
+  auth: none
+}
+
+headers {
+  X-Usuario: S1
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("los registros son identicos a los de antes", function() {
+    expect(JSON.stringify(res.body)).to.equal(bru.getVar("historialRibera"));
+  });
+}

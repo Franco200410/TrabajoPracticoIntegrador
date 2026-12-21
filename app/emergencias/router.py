@@ -1,5 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException
 
+from app.emergencias.domain import EstadoEmergencia
 from app.dependencies import obtener_usuario, obtener_servicio_emergencias, obtener_servicio_misiones
 from app.emergencias.schemas import (
     EmergenciaResumenSchema,
@@ -20,6 +21,14 @@ router = APIRouter(tags=["emergencias y misiones"])
 
 
 # ----- Emergencias -----
+@router.get("/emergencias")
+def listar_emergencias(estado: EstadoEmergencia | None = None,
+                       usuario: Usuario = Depends(obtener_usuario),
+                       service: ServicioEmergencias = Depends(obtener_servicio_emergencias)
+                       ) -> list[EmergenciaResumenSchema]:
+    return service.listar_emergencias(usuario, estado)
+
+
 @router.get("/emergencias/abiertas")
 def listar_emergencias_abiertas(usuario: Usuario = Depends(obtener_usuario),
                                 service: ServicioEmergencias = Depends(obtener_servicio_emergencias)
@@ -56,12 +65,27 @@ def crear_mision(emergencia_id: str, datos: MisionCrearSchema,
     return service.crear_mision(usuario, emergencia_id, datos)
 
 
+@router.post("/emergencias/{emergencia_id}/cierre")
+def cerrar_emergencia(emergencia_id: str,
+                      usuario: Usuario = Depends(obtener_usuario),
+                      service: ServicioEmergencias = Depends(obtener_servicio_emergencias)
+                      ) -> EmergenciaDetalleSchema:
+    return service.cerrar_emergencia(usuario, emergencia_id)
+
+
 # ----- Misiones: consulta y operaciones del operador -----
 @router.get("/mi-unidad/misiones")
 def listar_misiones_de_mi_unidad(usuario: Usuario = Depends(obtener_usuario),
                                  service: ServicioMisiones = Depends(obtener_servicio_misiones)
                                  ) -> list[MisionDetalleSchema]:
     return service.listar_misiones_de_mi_unidad(usuario)
+
+
+@router.get("/misiones")
+def listar_misiones(estado: str | None = None, unidad_id: str | None = None,
+                    usuario: Usuario = Depends(obtener_usuario),
+                    service: ServicioMisiones = Depends(obtener_servicio_misiones)) -> list[MisionDetalleSchema]:
+    return service.listar_misiones(usuario, estado, unidad_id)
 
 
 @router.get("/misiones/{mision_id}")

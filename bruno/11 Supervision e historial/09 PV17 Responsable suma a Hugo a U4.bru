@@ -1,0 +1,25 @@
+meta {
+  name: PV17 Responsable suma a Hugo a U4
+  type: http
+  seq: 9
+}
+
+post {
+  url: {{baseUrl}}/unidades/U4/integrantes
+  body: json
+  auth: none
+}
+
+headers {
+  X-Usuario: RR1
+}
+
+body:json {
+  {
+    "personal_id": "P8"
+  }
+}
+
+assert {
+  res.status: eq 200
+}

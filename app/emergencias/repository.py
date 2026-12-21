@@ -43,6 +43,14 @@ class RepositorioEmergenciasEnMemoria:
     def listar_abiertas(self):
         return [emergencia for emergencia in self._emergencias.values() if emergencia.esta_abierta()]
 
+    def listar_cerradas(self):
+        # Las cerradas mas recientes primero
+        cerradas = [emergencia for emergencia in self._emergencias.values() if not emergencia.esta_abierta()]
+        return sorted(cerradas, key=lambda emergencia: emergencia.fecha_cierre, reverse=True)
+
+    def listar_todas(self):
+        return list(self._emergencias.values())
+
     def listar_misiones_activas_de_unidad(self, unidad_id):
         activas = []
         for emergencia in self._emergencias.values():
@@ -105,6 +113,13 @@ class RepositorioEmergenciasMongo:
     def listar_abiertas(self):
         documentos = self._emergencias.find({"estado": EstadoEmergencia.ABIERTA.value})
         return [self.obtener(documento["_id"]) for documento in documentos]
+
+    def listar_cerradas(self):
+        documentos = self._emergencias.find({"estado": EstadoEmergencia.CERRADA.value}).sort("fechaCierre", -1)
+        return [self.obtener(documento["_id"]) for documento in documentos]
+
+    def listar_todas(self):
+        return [self.obtener(documento["_id"]) for documento in self._emergencias.find()]
 
     def listar_misiones_activas_de_unidad(self, unidad_id):
         activas = []

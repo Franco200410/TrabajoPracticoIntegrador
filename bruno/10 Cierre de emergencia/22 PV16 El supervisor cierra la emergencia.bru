@@ -1,0 +1,22 @@
+meta {
+  name: PV16 El supervisor cierra la emergencia
+  type: http
+  seq: 22
+}
+
+post {
+  url: {{baseUrl}}/emergencias/{{emergenciaRibera}}/cierre
+  body: none
+  auth: none
+}
+
+headers {
+  X-Usuario: S1
+}
+
+assert {
+  res.status: eq 200
+  res.body.estado: eq "CERRADA"
+  res.body.supervisor_cierre_id: eq "S1"
+  res.body.fecha_cierre: isDefined
+}

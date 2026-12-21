@@ -1,0 +1,32 @@
+meta {
+  name: Ana registra un aviso en Barrio Ribera
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/avisos
+  body: json
+  auth: none
+}
+
+headers {
+  X-Usuario: R1
+}
+
+body:json {
+  {
+    "ubicacion": "Barrio Ribera",
+    "tipo": "INUNDACION",
+    "gravedad_estimada": "ALTA",
+    "descripcion": "Agua en las viviendas"
+  }
+}
+
+assert {
+  res.status: eq 201
+}
+
+vars:post-response {
+  avisoRibera: res.body.identificador
+}

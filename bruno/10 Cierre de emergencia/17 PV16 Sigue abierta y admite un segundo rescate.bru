@@ -1,0 +1,30 @@
+meta {
+  name: PV16 Sigue abierta y admite un segundo rescate
+  type: http
+  seq: 17
+}
+
+post {
+  url: {{baseUrl}}/emergencias/{{emergenciaRibera}}/misiones
+  body: json
+  auth: none
+}
+
+headers {
+  X-Usuario: O1
+}
+
+body:json {
+  {
+    "tipo_mision": "RESCATE",
+    "objetivo": "Segundo intento"
+  }
+}
+
+assert {
+  res.status: eq 201
+}
+
+vars:post-response {
+  misionRiberaRescate2: res.body.identificador
+}

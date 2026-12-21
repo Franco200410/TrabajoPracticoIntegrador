@@ -1,0 +1,30 @@
+meta {
+  name: Supervisor lista las misiones finalizadas de U1
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/misiones?estado=Finalizada&unidad_id=U1
+  body: none
+  auth: none
+}
+
+headers {
+  X-Usuario: S1
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("solo finalizadas de U1, con el segundo rescate", function() {
+    var ids = res.body.map(function(m) { return m.identificador; });
+    expect(ids).to.include(bru.getVar("misionRiberaRescate2"));
+    res.body.forEach(function(m) {
+      expect(m.estado).to.equal("Finalizada");
+      expect(m.unidad_id).to.equal("U1");
+    });
+  });
+}

@@ -1,0 +1,25 @@
+meta {
+  name: Asignar U1 al primer rescate
+  type: http
+  seq: 12
+}
+
+post {
+  url: {{baseUrl}}/misiones/{{misionRiberaRescate1}}/asignacion
+  body: json
+  auth: none
+}
+
+headers {
+  X-Usuario: O1
+}
+
+body:json {
+  {
+    "unidad_id": "U1"
+  }
+}
+
+assert {
+  res.status: eq 200
+}

@@ -1,0 +1,26 @@
+meta {
+  name: Bruno ve las actuaciones de su unidad
+  type: http
+  seq: 14
+}
+
+get {
+  url: {{baseUrl}}/historial?recurso_id={{misionRiberaRescate2}}
+  body: none
+  auth: none
+}
+
+headers {
+  X-Usuario: J1
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("asignacion, inicio y finalizacion de U1, sin la creacion", function() {
+    var ops = res.body.map(function(r) { return r.operacion; });
+    expect(ops).to.eql(["ASIGNAR_MISION", "INICIAR_MISION", "FINALIZAR_MISION"]);
+  });
+}

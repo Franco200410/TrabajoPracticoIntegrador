@@ -14,7 +14,7 @@ app/
   avisos/               domain, schemas, service, repository, router
   emergencias/          domain, schemas, service, repository, router (incluye misiones)
   recursos/             domain, schemas, service, repository, router (unidades y catálogo)
-  bitacora/             domain, service (registro de operaciones), repository
+  bitacora/             domain, schemas, service (registro e historial), repository, router
 tests/                  tests del dominio y de los services (sin MongoDB)
 bruno/                  colección de solicitudes de prueba
 ```
@@ -86,6 +86,8 @@ Las carpetas siguen el orden de los escenarios e incluyen los casos de error esp
 | 07 Rescate ejecucion y rechazo | PV07, PV11, PV12, PV13, PV14, PV15, PV18 |
 | 08 Equipamiento y cancelacion | PV09, PV14, PV15 |
 | 09 Asistencia sanitaria | PV08 |
+| 10 Cierre de emergencia | PV16 |
+| 11 Supervision e historial | CU-21, PV17 |
 
 La colección se puede correr varias veces seguidas sobre la misma base: cada misión termina cancelada o finalizada y las carpetas devuelven las unidades a su composición inicial (por ejemplo, Hugo vuelve a quedar libre al final de la carpeta 07).
 
@@ -132,8 +134,11 @@ El compromiso de una unidad (Libre, Reservada o EnEjecucion) no se guarda: se de
 | `POST /avisos/{id}/descarte` | CU-06 descartar aviso | Operador |
 | `GET /avisos/{id}/emergencia` | CU-04 vista restringida de la emergencia propia | Reportante dueño |
 | `GET /emergencias/abiertas` | CU-07 emergencias abiertas por prioridad | Operador, Supervisor |
+| `GET /emergencias?estado=ABIERTA\|CERRADA` | CU-21 todas las emergencias: abiertas por prioridad y después cerradas | Supervisor |
+| `POST /emergencias/{id}/cierre` | CU-20 cerrar emergencia | Supervisor |
 | `GET /emergencias/{id}` | detalle con misiones | Operador, Supervisor |
 | `POST /emergencias/{id}/misiones` | CU-08 crear misión | Operador |
+| `GET /misiones?estado=&unidad_id=` | CU-21 todas las misiones, con filtros opcionales | Operador, Supervisor |
 | `GET /misiones/{id}` | detalle de la misión | Operador, Supervisor, Jefe de la unidad asignada |
 | `POST /misiones/{id}/asignacion` | CU-09 asignar unidad | Operador |
 | `POST /misiones/{id}/reasignacion` | CU-10 reasignar unidad | Operador |
@@ -153,10 +158,23 @@ El compromiso de una unidad (Libre, Reservada o EnEjecucion) no se guarda: se de
 | `GET` y `POST /bases`, `/personal`, `/vehiculos`, `/equipamiento` | CU-19 catálogo de recursos | Responsable (consulta también Supervisor) |
 | `POST /personal/{id}/competencias`, `DELETE /personal/{id}/competencias/{competencia}` | CU-19 competencias | Responsable |
 | `PUT /vehiculos/{id}/estado`, `PUT /equipamiento/{id}/estado` | CU-19 estado operativo | Responsable |
+| `GET /historial?recurso_id=&operacion=&desde=&hasta=` | CU-22 historial de operaciones | Supervisor, Operador, Jefe de unidad |
 
 Cada operación que cambia el estado queda registrada en la bitácora (colección `bitacora`), recién después de que el dominio la acepta. Una asignación o un cambio que el dominio rechaza no deja nada guardado ni registrado (PV18).
 
 Las unidades comprometidas (reservadas o en ejecución) no admiten cambios de composición, de condición ni de estado de sus recursos (PV14); la API responde 409 con `UnidadComprometidaError`.
+
+## Cierre e historial
+
+Una emergencia se cierra solo cuando todas sus misiones están finalizadas o canceladas y al menos una terminó con resultado `SATISFACTORIO` (PV16). Si no, responde 409 con `EmergenciaNoCerrableError` y el motivo; la emergencia sigue abierta y admite nuevas misiones. Una vez cerrada, no admite misiones nuevas ni un segundo cierre (`EmergenciaCerradaError`).
+
+`GET /historial` devuelve los registros en orden cronológico, con actor, fecha y hora, operación, recursos afectados, cambios, motivo y resultado. Todos los filtros son opcionales y se combinan:
+
+- `recurso_id`: registros que afectan a ese recurso. Con el identificador de una emergencia se obtiene su historia completa, porque cada operación sobre una misión registra también su emergencia.
+- `operacion`: por ejemplo `REASIGNAR_MISION` (no distingue mayúsculas).
+- `desde` y `hasta`: fechas ISO, como `2026-12-01T09:00:00`. Sin zona horaria se toman como UTC.
+
+Cada perfil ve una parte distinta: el supervisor ve todo; el operador, las operaciones sobre avisos, emergencias y misiones (no la administración de recursos); el jefe, las actuaciones sobre misiones de su unidad. Un registro fuera del alcance no da error: simplemente no aparece. Los registros solo se agregan; ninguna operación los modifica ni los borra (PV17).
 
 ## Errores
 

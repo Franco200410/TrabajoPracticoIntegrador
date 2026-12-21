@@ -1,0 +1,19 @@
+meta {
+  name: Una reportante no consulta el historial (403)
+  type: http
+  seq: 16
+}
+
+get {
+  url: {{baseUrl}}/historial
+  body: none
+  auth: none
+}
+
+headers {
+  X-Usuario: R1
+}
+
+assert {
+  res.status: eq 403
+}

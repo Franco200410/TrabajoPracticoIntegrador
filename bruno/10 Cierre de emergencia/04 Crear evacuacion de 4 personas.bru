@@ -1,0 +1,31 @@
+meta {
+  name: Crear evacuacion de 4 personas
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/emergencias/{{emergenciaRibera}}/misiones
+  body: json
+  auth: none
+}
+
+headers {
+  X-Usuario: O1
+}
+
+body:json {
+  {
+    "tipo_mision": "EVACUACION",
+    "objetivo": "Evacuar 4 vecinos",
+    "cantidad_evacuados": 4
+  }
+}
+
+assert {
+  res.status: eq 201
+}
+
+vars:post-response {
+  misionRiberaEvacuacion: res.body.identificador
+}

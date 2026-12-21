@@ -1,0 +1,27 @@
+meta {
+  name: Supervisor lista las emergencias cerradas
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/emergencias?estado=CERRADA
+  body: none
+  auth: none
+}
+
+headers {
+  X-Usuario: S1
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("incluye la emergencia recien cerrada y solo cerradas", function() {
+    var ids = res.body.map(function(e) { return e.identificador; });
+    expect(ids).to.include(bru.getVar("emergenciaRibera"));
+    res.body.forEach(function(e) { expect(e.estado).to.equal("CERRADA"); });
+  });
+}

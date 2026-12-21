@@ -1,0 +1,26 @@
+meta {
+  name: PV17 Reasignar la evacuacion a U4
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{baseUrl}}/misiones/{{misionRiberaEvacuacion}}/reasignacion
+  body: json
+  auth: none
+}
+
+headers {
+  X-Usuario: O1
+}
+
+body:json {
+  {
+    "unidad_id": "U4"
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.unidad_id: eq "U4"
+}
