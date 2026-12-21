@@ -1,0 +1,21 @@
+meta {
+  name: PV05 La mision rechazada no quedo guardada
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/emergencias/{{emergenciaAccidente}}
+  body: none
+  auth: none
+}
+
+headers {
+  X-Usuario: O1
+}
+
+assert {
+  res.status: eq 200
+  res.body.misiones: length 1
+  res.body.misiones[0].tipo_mision: eq "RESCATE"
+}

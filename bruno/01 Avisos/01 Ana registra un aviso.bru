@@ -1,0 +1,34 @@
+meta {
+  name: Ana registra un aviso
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/avisos
+  body: json
+  auth: none
+}
+
+headers {
+  X-Usuario: R1
+}
+
+body:json {
+  {
+    "ubicacion": "Ruta 8 km 40",
+    "tipo": "INUNDACION",
+    "gravedad_estimada": "MEDIA",
+    "descripcion": "Agua sobre la calzada"
+  }
+}
+
+assert {
+  res.status: eq 201
+  res.body.estado: eq "Pendiente"
+  res.body.reportante_id: eq "R1"
+}
+
+vars:post-response {
+  avisoAna: res.body.identificador
+}

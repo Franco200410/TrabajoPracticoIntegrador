@@ -1,0 +1,27 @@
+meta {
+  name: Operador descarta el aviso de Beto
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{baseUrl}}/avisos/{{avisoBeto}}/descarte
+  body: json
+  auth: none
+}
+
+headers {
+  X-Usuario: O1
+}
+
+body:json {
+  {
+    "justificacion": "Duplicado de otro aviso"
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.estado: eq "Descartado"
+  res.body.evaluacion.justificacion: eq "Duplicado de otro aviso"
+}

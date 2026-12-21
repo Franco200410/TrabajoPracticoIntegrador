@@ -1,9 +1,13 @@
 [project]
 name = "crce"
 version = "0.1.0"
-description = "Centro Regional de Coordinacion de Emergencias - Avance 1: Avisos y notas"
+description = "Centro Regional de Coordinacion de Emergencias - API HTTP en capas"
 requires-python = ">=3.11"
-dependencies = []
+dependencies = [
+    "fastapi[standard]>=0.168.4",
+    "pymongo>=4.20.3",
+    "python-dotenv>=1.2.4",
+]
 
 [dependency-groups]
 dev = [

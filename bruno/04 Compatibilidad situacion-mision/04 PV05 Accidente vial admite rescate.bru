@@ -1,0 +1,26 @@
+meta {
+  name: PV05 Accidente vial admite rescate
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/emergencias/{{emergenciaAccidente}}/misiones
+  body: json
+  auth: none
+}
+
+headers {
+  X-Usuario: O1
+}
+
+body:json {
+  {
+    "tipo_mision": "RESCATE",
+    "objetivo": "Rescatar atrapados"
+  }
+}
+
+assert {
+  res.status: eq 201
+}

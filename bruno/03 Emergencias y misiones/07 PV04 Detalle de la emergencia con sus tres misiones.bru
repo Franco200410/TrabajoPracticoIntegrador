@@ -1,0 +1,20 @@
+meta {
+  name: PV04 Detalle de la emergencia con sus tres misiones
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{baseUrl}}/emergencias/{{emergenciaInundacion}}
+  body: none
+  auth: none
+}
+
+headers {
+  X-Usuario: O1
+}
+
+assert {
+  res.status: eq 200
+  res.body.misiones: length 3
+}

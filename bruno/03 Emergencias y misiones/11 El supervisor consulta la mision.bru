@@ -1,0 +1,20 @@
+meta {
+  name: El supervisor consulta la mision
+  type: http
+  seq: 11
+}
+
+get {
+  url: {{baseUrl}}/misiones/{{misionEvacuacion}}
+  body: none
+  auth: none
+}
+
+headers {
+  X-Usuario: S1
+}
+
+assert {
+  res.status: eq 200
+  res.body.estado: eq "Pendiente"
+}

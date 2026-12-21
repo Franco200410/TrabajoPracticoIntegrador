@@ -1,0 +1,29 @@
+meta {
+  name: Descripcion vacia (422)
+  type: http
+  seq: 10
+}
+
+post {
+  url: {{baseUrl}}/avisos
+  body: json
+  auth: none
+}
+
+headers {
+  X-Usuario: R1
+}
+
+body:json {
+  {
+    "ubicacion": "Ruta 2",
+    "tipo": "INCENDIO",
+    "gravedad_estimada": "BAJA",
+    "descripcion": "   "
+  }
+}
+
+assert {
+  res.status: eq 422
+  res.body.error: eq "DatoInvalidoError"
+}

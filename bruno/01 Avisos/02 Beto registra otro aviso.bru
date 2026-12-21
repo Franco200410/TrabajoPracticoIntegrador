@@ -1,0 +1,32 @@
+meta {
+  name: Beto registra otro aviso
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/avisos
+  body: json
+  auth: none
+}
+
+headers {
+  X-Usuario: R2
+}
+
+body:json {
+  {
+    "ubicacion": "Calle 12 y 50",
+    "tipo": "INCENDIO",
+    "gravedad_estimada": "BAJA",
+    "descripcion": "Humo en un deposito"
+  }
+}
+
+assert {
+  res.status: eq 201
+}
+
+vars:post-response {
+  avisoBeto: res.body.identificador
+}

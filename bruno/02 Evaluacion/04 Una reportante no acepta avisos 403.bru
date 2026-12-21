@@ -1,0 +1,26 @@
+meta {
+  name: Una reportante no acepta avisos (403)
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/avisos/{{avisoBeto}}/aceptacion
+  body: json
+  auth: none
+}
+
+headers {
+  X-Usuario: R1
+}
+
+body:json {
+  {
+    "tipo_confirmado": "INCENDIO",
+    "gravedad_confirmada": "BAJA"
+  }
+}
+
+assert {
+  res.status: eq 403
+}

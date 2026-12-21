@@ -1,0 +1,26 @@
+meta {
+  name: Beto no puede agregar nota al aviso de Ana (403)
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{baseUrl}}/avisos/{{avisoAna}}/notas
+  body: json
+  auth: none
+}
+
+headers {
+  X-Usuario: R2
+}
+
+body:json {
+  {
+    "texto": "intruso"
+  }
+}
+
+assert {
+  res.status: eq 403
+  res.body.error: eq "ReportanteNoAutorizadoError"
+}

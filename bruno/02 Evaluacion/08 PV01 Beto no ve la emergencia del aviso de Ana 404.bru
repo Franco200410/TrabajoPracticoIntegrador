@@ -1,0 +1,19 @@
+meta {
+  name: PV01 Beto no ve la emergencia del aviso de Ana (404)
+  type: http
+  seq: 8
+}
+
+get {
+  url: {{baseUrl}}/avisos/{{avisoAna}}/emergencia
+  body: none
+  auth: none
+}
+
+headers {
+  X-Usuario: R2
+}
+
+assert {
+  res.status: eq 404
+}

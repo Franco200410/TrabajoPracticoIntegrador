@@ -1,0 +1,26 @@
+meta {
+  name: Ana agrega una nota
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/avisos/{{avisoAna}}/notas
+  body: json
+  auth: none
+}
+
+headers {
+  X-Usuario: R1
+}
+
+body:json {
+  {
+    "texto": "Hay vecinos en los techos"
+  }
+}
+
+assert {
+  res.status: eq 201
+  res.body.notas[0].autor: eq "R1"
+}

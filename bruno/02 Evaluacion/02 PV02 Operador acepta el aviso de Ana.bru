@@ -1,0 +1,32 @@
+meta {
+  name: PV02 Operador acepta el aviso de Ana
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/avisos/{{avisoAna}}/aceptacion
+  body: json
+  auth: none
+}
+
+headers {
+  X-Usuario: O1
+}
+
+body:json {
+  {
+    "tipo_confirmado": "INUNDACION",
+    "gravedad_confirmada": "ALTA"
+  }
+}
+
+assert {
+  res.status: eq 201
+  res.body.estado: eq "Aceptado"
+  res.body.evaluacion.gravedad_confirmada: eq "ALTA"
+}
+
+vars:post-response {
+  emergenciaInundacion: res.body.evaluacion.emergencia_id
+}

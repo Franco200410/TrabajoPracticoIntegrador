@@ -1,0 +1,9 @@
+{
+  "version": "1",
+  "name": "CRCE",
+  "type": "collection",
+  "ignore": [
+    "node_modules",
+    ".git"
+  ]
+}

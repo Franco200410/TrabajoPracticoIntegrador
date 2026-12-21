@@ -1,0 +1,27 @@
+meta {
+  name: Tipo de mision desconocido (422)
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{baseUrl}}/emergencias/{{emergenciaInundacion}}/misiones
+  body: json
+  auth: none
+}
+
+headers {
+  X-Usuario: O1
+}
+
+body:json {
+  {
+    "tipo_mision": "BUCEO",
+    "objetivo": "x"
+  }
+}
+
+assert {
+  res.status: eq 422
+  res.body.error: eq "CatalogoInvalidoError"
+}

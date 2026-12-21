@@ -1,0 +1,25 @@
+meta {
+  name: Operador lista los avisos pendientes
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/avisos?estado=Pendiente
+  body: none
+  auth: none
+}
+
+headers {
+  X-Usuario: O1
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("todos estan pendientes", function() {
+    res.body.forEach(function(aviso) { expect(aviso.estado).to.equal("Pendiente"); });
+  });
+}

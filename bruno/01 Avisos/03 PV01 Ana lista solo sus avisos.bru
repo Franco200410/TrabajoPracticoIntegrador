@@ -1,0 +1,26 @@
+meta {
+  name: PV01 Ana lista solo sus avisos
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/avisos
+  body: none
+  auth: none
+}
+
+headers {
+  X-Usuario: R1
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("todos los avisos son de Ana", function() {
+    expect(res.body.length).to.be.above(0);
+    res.body.forEach(function(aviso) { expect(aviso.reportante_id).to.equal("R1"); });
+  });
+}

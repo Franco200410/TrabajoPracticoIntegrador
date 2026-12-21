@@ -1,0 +1,19 @@
+meta {
+  name: PV01 Beto no ve el aviso de Ana (404)
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/avisos/{{avisoAna}}
+  body: none
+  auth: none
+}
+
+headers {
+  X-Usuario: R2
+}
+
+assert {
+  res.status: eq 404
+}

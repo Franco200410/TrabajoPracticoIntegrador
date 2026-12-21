@@ -1,0 +1,28 @@
+meta {
+  name: PV03 Operador lista emergencias abiertas
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/emergencias/abiertas
+  body: none
+  auth: none
+}
+
+headers {
+  X-Usuario: O1
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("ordenadas por gravedad: ALTA antes que MEDIA y BAJA", function() {
+    var orden = {"ALTA": 1, "MEDIA": 2, "BAJA": 3};
+    for (var i = 1; i < res.body.length; i++) {
+      expect(orden[res.body[i - 1].gravedad]).to.be.at.most(orden[res.body[i].gravedad]);
+    }
+  });
+}

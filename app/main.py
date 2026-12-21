@@ -1,0 +1,44 @@
+import os
+from contextlib import asynccontextmanager
+
+from dotenv import load_dotenv
+from fastapi import FastAPI
+
+from app.avisos.router import router as avisos_router
+from app.comun.domain import CrceError
+from app.emergencias.router import router as emergencias_router
+from app.internal.carga_inicial import cargarCuentasDemo
+from app.internal.database import DatabaseConnection
+from app.internal.errores_http import manejarErrorDeNegocio
+from app.internal.repositorios import crearRepositoriosEnMemoria, crearRepositoriosMongo
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # La base se conecta al arrancar la API, no al importar el modulo.
+    # CRCE_REPOSITORIOS=memoria permite levantarla sin MongoDB (los datos se pierden al reiniciar)
+    load_dotenv()
+    conexion = None
+    if os.getenv("CRCE_REPOSITORIOS", "mongo") == "memoria":
+        app.state.repositorios = crearRepositoriosEnMemoria()
+    else:
+        conexion = DatabaseConnection()
+        app.state.repositorios = crearRepositoriosMongo(conexion)
+    cargarCuentasDemo(app.state.repositorios.cuentas)
+    yield
+    if conexion is not None:
+        conexion.cerrar()
+
+
+app = FastAPI(title="CRCE - Centro Regional de Coordinacion de Emergencias", lifespan=lifespan)
+
+# Todos los errores de negocio pasan por un unico traductor a HTTP
+app.add_exception_handler(CrceError, manejarErrorDeNegocio)
+
+app.include_router(avisos_router)
+app.include_router(emergencias_router)
+
+
+@app.get("/")
+def raiz():
+    return {"servicio": "CRCE", "documentacion": "/docs"}

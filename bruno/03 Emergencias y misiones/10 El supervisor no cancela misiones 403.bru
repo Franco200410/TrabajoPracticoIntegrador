@@ -1,0 +1,19 @@
+meta {
+  name: El supervisor no cancela misiones (403)
+  type: http
+  seq: 10
+}
+
+post {
+  url: {{baseUrl}}/misiones/{{misionEvacuacion}}/cancelacion
+  body: none
+  auth: none
+}
+
+headers {
+  X-Usuario: S1
+}
+
+assert {
+  res.status: eq 403
+}

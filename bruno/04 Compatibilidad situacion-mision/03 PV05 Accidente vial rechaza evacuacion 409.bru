@@ -1,0 +1,28 @@
+meta {
+  name: PV05 Accidente vial rechaza evacuacion (409)
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/emergencias/{{emergenciaAccidente}}/misiones
+  body: json
+  auth: none
+}
+
+headers {
+  X-Usuario: O1
+}
+
+body:json {
+  {
+    "tipo_mision": "EVACUACION",
+    "objetivo": "Evacuar",
+    "cantidad_evacuados": 3
+  }
+}
+
+assert {
+  res.status: eq 409
+  res.body.error: eq "TipoMisionIncompatibleError"
+}

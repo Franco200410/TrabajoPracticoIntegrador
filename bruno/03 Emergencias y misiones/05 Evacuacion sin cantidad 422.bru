@@ -1,0 +1,26 @@
+meta {
+  name: Evacuacion sin cantidad (422)
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/emergencias/{{emergenciaInundacion}}/misiones
+  body: json
+  auth: none
+}
+
+headers {
+  X-Usuario: O1
+}
+
+body:json {
+  {
+    "tipo_mision": "EVACUACION",
+    "objetivo": "Evacuar"
+  }
+}
+
+assert {
+  res.status: eq 422
+}

@@ -1,0 +1,35 @@
+services:
+  api:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      # Dentro de la red de Compose, Mongo se alcanza por el nombre del servicio: db
+      MONGO_HOST: db
+      MONGO_PORT: 27017
+      MONGO_USER: root
+      MONGO_PASSWORD: example
+      MONGO_DB: crce
+    depends_on:
+      db:
+        # Espera a que Mongo acepte conexiones: la API carga las cuentas de demo al arrancar
+        condition: service_healthy
+
+  db:
+    image: mongo:latest
+    ports:
+      - "27017:27017"
+    environment:
+      # Valores didacticos, no credenciales seguras. Solo se aplican al crear un volumen vacio
+      MONGO_INITDB_ROOT_USERNAME: root
+      MONGO_INITDB_ROOT_PASSWORD: example
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  mongo-data:

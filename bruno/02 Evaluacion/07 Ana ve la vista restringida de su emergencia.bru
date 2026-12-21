@@ -1,0 +1,27 @@
+meta {
+  name: Ana ve la vista restringida de su emergencia
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{baseUrl}}/avisos/{{avisoAna}}/emergencia
+  body: none
+  auth: none
+}
+
+headers {
+  X-Usuario: R1
+}
+
+assert {
+  res.status: eq 200
+  res.body.estado: eq "ABIERTA"
+  res.body.gravedad: eq "ALTA"
+}
+
+tests {
+  test("no expone misiones ni recursos", function() {
+    expect(res.body).to.not.have.property("misiones");
+  });
+}

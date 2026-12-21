@@ -1,0 +1,32 @@
+meta {
+  name: PV05 Beto registra un accidente vial
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/avisos
+  body: json
+  auth: none
+}
+
+headers {
+  X-Usuario: R2
+}
+
+body:json {
+  {
+    "ubicacion": "Ruta 2 km 100",
+    "tipo": "ACCIDENTE_VIAL",
+    "gravedad_estimada": "ALTA",
+    "descripcion": "Choque con personas atrapadas"
+  }
+}
+
+assert {
+  res.status: eq 201
+}
+
+vars:post-response {
+  avisoAccidente: res.body.identificador
+}

@@ -1,0 +1,30 @@
+meta {
+  name: PV05 Operador acepta el accidente
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/avisos/{{avisoAccidente}}/aceptacion
+  body: json
+  auth: none
+}
+
+headers {
+  X-Usuario: O1
+}
+
+body:json {
+  {
+    "tipo_confirmado": "ACCIDENTE_VIAL",
+    "gravedad_confirmada": "ALTA"
+  }
+}
+
+assert {
+  res.status: eq 201
+}
+
+vars:post-response {
+  emergenciaAccidente: res.body.evaluacion.emergencia_id
+}

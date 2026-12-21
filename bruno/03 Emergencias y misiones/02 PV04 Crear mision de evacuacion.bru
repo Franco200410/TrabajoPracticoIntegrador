@@ -1,0 +1,33 @@
+meta {
+  name: PV04 Crear mision de evacuacion
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/emergencias/{{emergenciaInundacion}}/misiones
+  body: json
+  auth: none
+}
+
+headers {
+  X-Usuario: O1
+}
+
+body:json {
+  {
+    "tipo_mision": "EVACUACION",
+    "objetivo": "Evacuar el barrio",
+    "cantidad_evacuados": 8
+  }
+}
+
+assert {
+  res.status: eq 201
+  res.body.estado: eq "Pendiente"
+  res.body.cantidad_evacuados: eq 8
+}
+
+vars:post-response {
+  misionEvacuacion: res.body.identificador
+}
