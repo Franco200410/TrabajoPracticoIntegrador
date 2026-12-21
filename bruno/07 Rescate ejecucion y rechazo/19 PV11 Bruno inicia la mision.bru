@@ -1,0 +1,21 @@
+meta {
+  name: PV11 Bruno inicia la mision
+  type: http
+  seq: 19
+}
+
+post {
+  url: {{baseUrl}}/misiones/{{misionRescateU1}}/inicio
+  body: none
+  auth: none
+}
+
+headers {
+  X-Usuario: J1
+}
+
+assert {
+  res.status: eq 200
+  res.body.estado: eq "EnEjecucion"
+  res.body.fecha_inicio: isDefined
+}

@@ -4,9 +4,11 @@ from datetime import datetime
 from app.avisos.service import ServicioAvisos
 from app.bitacora.domain import PerfilUsuario
 from app.bitacora.service import ServicioBitacora
-from app.emergencias.service import ServicioEmergencias
+from app.emergencias.service import ServicioEmergencias, ServicioMisiones
 from app.identidad.domain import Usuario
+from app.internal.carga_inicial import cargarRecursosDemo
 from app.internal.repositorios import crearRepositoriosEnMemoria
+from app.recursos.service import ServicioRecursos
 
 # Fixtures compartidas por los tests de services: repositorios en memoria, sin MongoDB
 
@@ -35,7 +37,10 @@ class GeneradorSecuencial:
 
 @pytest.fixture
 def repositorios():
-    return crearRepositoriosEnMemoria()
+    # Cada test arranca con las unidades de demo (U1 a U6) y los recursos libres (P8, V7, EQ7)
+    repositorios = crearRepositoriosEnMemoria()
+    cargarRecursosDemo(repositorios.recursos)
+    return repositorios
 
 @pytest.fixture
 def reloj():
@@ -56,6 +61,16 @@ def servicio_emergencias(repositorios, reloj, ids):
     return ServicioEmergencias(repositorios.emergencias, repositorios.avisos, bitacora, reloj, ids)
 
 @pytest.fixture
+def servicio_misiones(repositorios, reloj, ids):
+    bitacora = ServicioBitacora(repositorios.bitacora, ids)
+    return ServicioMisiones(repositorios.emergencias, repositorios.recursos, bitacora, reloj)
+
+@pytest.fixture
+def servicio_recursos(repositorios, reloj, ids):
+    bitacora = ServicioBitacora(repositorios.bitacora, ids)
+    return ServicioRecursos(repositorios.recursos, bitacora, reloj, ids)
+
+@pytest.fixture
 def ana():
     return Usuario("R1", "Ana", PerfilUsuario.REPORTANTE)
 
@@ -72,5 +87,15 @@ def sofia():
     return Usuario("S1", "Sofia", PerfilUsuario.SUPERVISOR)
 
 @pytest.fixture
+def marta():
+    return Usuario("RR1", "Marta", PerfilUsuario.RESPONSABLE_RECURSOS)
+
+@pytest.fixture
 def bruno_jefe():
+    # Jefe de la unidad U1
     return Usuario("J1", "Bruno", PerfilUsuario.JEFE_UNIDAD, "P1")
+
+@pytest.fixture
+def dani_jefe():
+    # Jefe de la unidad U2
+    return Usuario("J2", "Dani", PerfilUsuario.JEFE_UNIDAD, "P4")

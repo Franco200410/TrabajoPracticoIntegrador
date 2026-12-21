@@ -1,0 +1,20 @@
+meta {
+  name: PV15 Una mision en ejecucion no se cancela (409)
+  type: http
+  seq: 21
+}
+
+post {
+  url: {{baseUrl}}/misiones/{{misionRescateU1}}/cancelacion
+  body: none
+  auth: none
+}
+
+headers {
+  X-Usuario: O1
+}
+
+assert {
+  res.status: eq 409
+  res.body.error: eq "TransicionNoPermitidaError"
+}

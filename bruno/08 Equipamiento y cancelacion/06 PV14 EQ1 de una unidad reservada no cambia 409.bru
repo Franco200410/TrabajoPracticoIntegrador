@@ -1,0 +1,26 @@
+meta {
+  name: PV14 EQ1 de una unidad reservada no cambia (409)
+  type: http
+  seq: 6
+}
+
+put {
+  url: {{baseUrl}}/equipamiento/EQ1/estado
+  body: json
+  auth: none
+}
+
+headers {
+  X-Usuario: RR1
+}
+
+body:json {
+  {
+    "estado": "FUERA_DE_SERVICIO"
+  }
+}
+
+assert {
+  res.status: eq 409
+  res.body.error: eq "UnidadComprometidaError"
+}

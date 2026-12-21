@@ -1,0 +1,30 @@
+meta {
+  name: Crear mision de asistencia sanitaria
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/emergencias/{{emergenciaInundacion}}/misiones
+  body: json
+  auth: none
+}
+
+headers {
+  X-Usuario: O1
+}
+
+body:json {
+  {
+    "tipo_mision": "ASISTENCIA_SANITARIA",
+    "objetivo": "Atender a evacuados"
+  }
+}
+
+assert {
+  res.status: eq 201
+}
+
+vars:post-response {
+  misionSanitaria: res.body.identificador
+}

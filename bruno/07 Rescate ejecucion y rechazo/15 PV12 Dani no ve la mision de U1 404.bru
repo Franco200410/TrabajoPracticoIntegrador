@@ -1,0 +1,19 @@
+meta {
+  name: PV12 Dani no ve la mision de U1 (404)
+  type: http
+  seq: 15
+}
+
+get {
+  url: {{baseUrl}}/misiones/{{misionRescateU1}}
+  body: none
+  auth: none
+}
+
+headers {
+  X-Usuario: J2
+}
+
+assert {
+  res.status: eq 404
+}

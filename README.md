@@ -13,7 +13,7 @@ app/
   identidad/            usuario autenticado y cuentas de demostración
   avisos/               domain, schemas, service, repository, router
   emergencias/          domain, schemas, service, repository, router (incluye misiones)
-  recursos/             domain (la API de recursos llega en la etapa 2)
+  recursos/             domain, schemas, service, repository, router (unidades y catálogo)
   bitacora/             domain, service (registro de operaciones), repository
 tests/                  tests del dominio y de los services (sin MongoDB)
 bruno/                  colección de solicitudes de prueba
@@ -56,7 +56,7 @@ Para probar sin MongoDB, poné `CRCE_REPOSITORIOS=memoria` en el `.env`: la API 
 uv run pytest
 ```
 
-Incluye los tests del dominio (reglas e invariantes, escenarios PV) y los de los services, que usan repositorios en memoria y no necesitan MongoDB.
+Incluye los tests del dominio (reglas e invariantes, escenarios PV) y los de los services, que usan repositorios en memoria y no necesitan MongoDB. Cada test de services arranca con las unidades de demostración cargadas y relee el estado desde los repositorios, así comprueba lo que efectivamente quedó guardado.
 
 ## Colección Bruno
 
@@ -73,7 +73,21 @@ cd bruno
 npx @usebruno/cli run --env local -r
 ```
 
-Las carpetas siguen el orden de los escenarios: avisos (PV01), evaluación (PV02), emergencias y misiones (PV03, PV04) y compatibilidad situación–misión (PV05). Incluyen los casos de error esperados (401, 403, 404, 409 y 422).
+Las carpetas siguen el orden de los escenarios e incluyen los casos de error esperados (401, 403, 404, 409 y 422):
+
+| Carpeta | Escenarios |
+|---|---|
+| 01 Avisos | PV01 |
+| 02 Evaluacion | PV02 |
+| 03 Emergencias y misiones | PV03, PV04 |
+| 04 Compatibilidad situacion-mision | PV05 |
+| 05 Recursos | consultas, catálogo y composición de unidades |
+| 06 Evacuacion capacidad y exclusividad | PV06, PV10, PV15 |
+| 07 Rescate ejecucion y rechazo | PV07, PV11, PV12, PV13, PV14, PV15, PV18 |
+| 08 Equipamiento y cancelacion | PV09, PV14, PV15 |
+| 09 Asistencia sanitaria | PV08 |
+
+La colección se puede correr varias veces seguidas sobre la misma base: cada misión termina cancelada o finalizada y las carpetas devuelven las unidades a su composición inicial (por ejemplo, Hugo vuelve a quedar libre al final de la carpeta 07).
 
 ## Usuarios de demostración
 
@@ -85,11 +99,28 @@ Mientras no esté incorporada la autenticación, cada solicitud identifica al us
 | R2 | Beto Reportante | Reportante |
 | O1 | Luis Operador | Operador |
 | RR1 | Marta Responsable | Responsable de recursos |
-| J1 | Bruno Jefe | Jefe de unidad (personal P1) |
-| J2 | Dani Jefe | Jefe de unidad (personal P4) |
+| J1 | Bruno Jefe | Jefe de unidad U1 (personal P1) |
+| J2 | Dani Jefe | Jefe de unidad U2 (personal P4) |
 | S1 | Sofia Supervisora | Supervisor |
 
-## Operaciones disponibles (etapa 1)
+## Unidades de demostración
+
+Al arrancar, la API carga también bases, personal, vehículos, equipamiento y seis unidades (solo si todavía no existen). Están armadas para que cada escenario PV tenga una unidad apta y otra que no:
+
+| Unidad | Base | Jefe | Dotación (competencia) | Vehículo | Equipamiento |
+|---|---|---|---|---|---|
+| U1 | B1 Base Norte | P1 Bruno (conducción) | P2 Carla, P3 Dario (rescate) | V1 rescate | EQ1 rescate |
+| U2 | B2 Base Sur | P4 Dani (conducción) | P5 Eva (rescate) | V2 rescate | EQ2 rescate |
+| U3 | B1 Base Norte | P6 Fede (conducción) | P7 Gabi (evacuación) | V3 transporte, 6 personas | — |
+| U4 | B2 Base Sur | P9 Ines (conducción) | P10 Juan (evacuación) | V4 transporte, 12 personas | — |
+| U5 | B1 Base Norte | P11 Karen (conducción) | P12 Leo (primeros auxilios) | V5 ambulancia | EQ5 sanitario |
+| U6 | B2 Base Sur | P13 Mara (conducción) | P14 Nico (primeros auxilios) | V6 transporte, 10 personas | EQ6 sanitario |
+
+Quedan libres, para componer unidades: P8 Hugo (rescate), V7 (rescate) y EQ7 (rescate).
+
+El compromiso de una unidad (Libre, Reservada o EnEjecucion) no se guarda: se deriva de la misión activa que la tiene asignada. Por eso el repositorio de recursos, al leer una unidad, le pide al de emergencias su misión activa.
+
+## Operaciones disponibles
 
 | Método y ruta | Caso de uso | Perfil |
 |---|---|---|
@@ -103,10 +134,29 @@ Mientras no esté incorporada la autenticación, cada solicitud identifica al us
 | `GET /emergencias/abiertas` | CU-07 emergencias abiertas por prioridad | Operador, Supervisor |
 | `GET /emergencias/{id}` | detalle con misiones | Operador, Supervisor |
 | `POST /emergencias/{id}/misiones` | CU-08 crear misión | Operador |
-| `GET /misiones/{id}` | detalle de la misión | Operador, Supervisor |
+| `GET /misiones/{id}` | detalle de la misión | Operador, Supervisor, Jefe de la unidad asignada |
+| `POST /misiones/{id}/asignacion` | CU-09 asignar unidad | Operador |
+| `POST /misiones/{id}/reasignacion` | CU-10 reasignar unidad | Operador |
 | `POST /misiones/{id}/cancelacion` | CU-11 cancelar misión | Operador |
+| `GET /mi-unidad/misiones` | CU-12 misiones activas de la unidad propia | Jefe de unidad |
+| `POST /misiones/{id}/inicio` | CU-13 iniciar misión | Jefe de la unidad asignada |
+| `POST /misiones/{id}/rechazo` | CU-14 rechazar misión con justificación | Jefe de la unidad asignada |
+| `POST /misiones/{id}/novedades` | CU-15 registrar novedad | Jefe de la unidad asignada |
+| `POST /misiones/{id}/finalizacion` | CU-16 finalizar misión | Jefe de la unidad asignada |
+| `GET /unidades`, `GET /unidades/{id}` | consulta de unidades con su compromiso | Operador, Responsable, Supervisor |
+| `GET /mi-unidad` | unidad propia | Jefe de unidad |
+| `POST /unidades` | CU-17 crear unidad con recursos libres | Responsable |
+| `POST /unidades/{id}/integrantes`, `DELETE /unidades/{id}/integrantes/{personal_id}` | CU-17 agregar o retirar integrante | Responsable |
+| `PUT /unidades/{id}/vehiculo` | CU-17 reemplazar vehículo | Responsable |
+| `POST /unidades/{id}/equipamiento`, `DELETE /unidades/{id}/equipamiento/{equipo_id}` | CU-17 agregar o retirar equipamiento | Responsable |
+| `PUT /unidades/{id}/condicion` | CU-18 cambiar condición de servicio | Responsable |
+| `GET` y `POST /bases`, `/personal`, `/vehiculos`, `/equipamiento` | CU-19 catálogo de recursos | Responsable (consulta también Supervisor) |
+| `POST /personal/{id}/competencias`, `DELETE /personal/{id}/competencias/{competencia}` | CU-19 competencias | Responsable |
+| `PUT /vehiculos/{id}/estado`, `PUT /equipamiento/{id}/estado` | CU-19 estado operativo | Responsable |
 
-Cada operación que cambia el estado queda registrada en la bitácora (colección `bitacora`), recién después de que el dominio la acepta.
+Cada operación que cambia el estado queda registrada en la bitácora (colección `bitacora`), recién después de que el dominio la acepta. Una asignación o un cambio que el dominio rechaza no deja nada guardado ni registrado (PV18).
+
+Las unidades comprometidas (reservadas o en ejecución) no admiten cambios de composición, de condición ni de estado de sus recursos (PV14); la API responde 409 con `UnidadComprometidaError`.
 
 ## Errores
 
@@ -117,5 +167,5 @@ Todos los errores de negocio pasan por un único traductor a HTTP (`app/internal
 | 401 | falta el encabezado `X-Usuario` o el usuario no existe |
 | 403 | el perfil no puede hacer la operación, o el recurso pertenece a otro usuario |
 | 404 | el recurso no existe (un aviso ajeno también se informa como inexistente) |
-| 409 | la regla de negocio no lo permite en el estado actual (aviso ya evaluado, misión incompatible, transición inválida) |
+| 409 | la regla de negocio no lo permite en el estado actual (aviso ya evaluado, misión incompatible, transición inválida, unidad comprometida o no apta). Si la unidad no cumple los requisitos de la misión, la respuesta agrega `motivos` con cada requisito que falta |
 | 422 | datos inválidos o fuera de catálogo |

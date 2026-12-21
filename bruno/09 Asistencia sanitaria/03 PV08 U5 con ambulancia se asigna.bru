@@ -1,0 +1,26 @@
+meta {
+  name: PV08 U5 con ambulancia se asigna
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/misiones/{{misionSanitaria}}/asignacion
+  body: json
+  auth: none
+}
+
+headers {
+  X-Usuario: O1
+}
+
+body:json {
+  {
+    "unidad_id": "U5"
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.unidad_id: eq "U5"
+}

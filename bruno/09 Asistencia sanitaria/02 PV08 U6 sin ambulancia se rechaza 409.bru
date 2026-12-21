@@ -1,0 +1,27 @@
+meta {
+  name: PV08 U6 sin ambulancia se rechaza (409)
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/misiones/{{misionSanitaria}}/asignacion
+  body: json
+  auth: none
+}
+
+headers {
+  X-Usuario: O1
+}
+
+body:json {
+  {
+    "unidad_id": "U6"
+  }
+}
+
+assert {
+  res.status: eq 409
+  res.body.error: eq "RequisitosNoSatisfechosError"
+  res.body.motivos: length 1
+}

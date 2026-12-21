@@ -1,0 +1,27 @@
+meta {
+  name: PV06 U4 con capacidad 12 se asigna
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/misiones/{{misionEvacuacion8}}/asignacion
+  body: json
+  auth: none
+}
+
+headers {
+  X-Usuario: O1
+}
+
+body:json {
+  {
+    "unidad_id": "U4"
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.estado: eq "Asignada"
+  res.body.unidad_id: eq "U4"
+}

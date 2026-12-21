@@ -1,0 +1,26 @@
+meta {
+  name: PV13 Dani rechaza sin justificacion (422)
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{baseUrl}}/misiones/{{misionRescateU1}}/rechazo
+  body: json
+  auth: none
+}
+
+headers {
+  X-Usuario: J2
+}
+
+body:json {
+  {
+    "justificacion": "  "
+  }
+}
+
+assert {
+  res.status: eq 422
+  res.body.error: eq "JustificacionVaciaError"
+}

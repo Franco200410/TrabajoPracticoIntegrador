@@ -1,0 +1,19 @@
+meta {
+  name: Una reportante no consulta unidades (403)
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/unidades
+  body: none
+  auth: none
+}
+
+headers {
+  X-Usuario: R1
+}
+
+assert {
+  res.status: eq 403
+}

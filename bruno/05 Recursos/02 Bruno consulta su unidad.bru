@@ -1,0 +1,21 @@
+meta {
+  name: Bruno consulta su unidad
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/mi-unidad
+  body: none
+  auth: none
+}
+
+headers {
+  X-Usuario: J1
+}
+
+assert {
+  res.status: eq 200
+  res.body.identificador: eq "U1"
+  res.body.jefe_id: eq "P1"
+}

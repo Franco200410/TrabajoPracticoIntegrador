@@ -1,0 +1,20 @@
+meta {
+  name: PV11 U1 queda en ejecucion
+  type: http
+  seq: 20
+}
+
+get {
+  url: {{baseUrl}}/unidades/U1
+  body: none
+  auth: none
+}
+
+headers {
+  X-Usuario: O1
+}
+
+assert {
+  res.status: eq 200
+  res.body.compromiso: eq "EnEjecucion"
+}

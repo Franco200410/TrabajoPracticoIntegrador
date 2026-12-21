@@ -1,8 +1,9 @@
 from app.avisos.domain import Operador
 from app.bitacora.domain import PerfilUsuario
 from app.comun.domain import CatalogoInvalidoError
-from app.comun.errores import NoEncontradoError
+from app.comun.errores import NoEncontradoError, PermisoDenegadoError
 from app.emergencias.domain import (
+    JefeUnidad,
     MisionEvacuacion,
     MisionRescate,
     MisionAsistenciaSanitaria,
@@ -51,7 +52,9 @@ class ServicioEmergencias:
     # CU-08: la emergencia verifica que este abierta y que la situacion admita el tipo de mision
     def crear_mision(self, usuario, emergencia_id, datos):
         usuario.exigir_perfil(PerfilUsuario.OPERADOR)
-        emergencia = self._obtener(emergencia_id)
+        emergencia = self._emergencias.obtener(emergencia_id)
+        if emergencia is None:
+            raise NoEncontradoError(f"No existe la emergencia {emergencia_id}")
         operador = Operador(usuario.identificador, usuario.nombre)
         ahora = self._reloj.ahora()
         identificador = self._ids.nuevo("MI")
@@ -72,37 +75,171 @@ class ServicioEmergencias:
                                  [("estado", "", mision.estado.nombre), ("tipoMision", "", mision.tipo_mision)])
         return MisionDetalleSchema.from_domain(mision)
 
+
+class ServicioMisiones:
+    # Ciclo de vida de las misiones: el operador asigna, reasigna y cancela; el jefe ejecuta.
+    # Cada operacion carga la emergencia (la mision es parte de ella) y la guarda completa
+    def __init__(self, repositorio_emergencias, repositorio_recursos, bitacora, reloj):
+        self._emergencias = repositorio_emergencias
+        self._recursos = repositorio_recursos
+        self._bitacora = bitacora
+        self._reloj = reloj
+
     def obtener_mision(self, usuario, mision_id):
-        usuario.exigir_perfil(PerfilUsuario.OPERADOR, PerfilUsuario.SUPERVISOR)
+        usuario.exigir_perfil(PerfilUsuario.OPERADOR, PerfilUsuario.SUPERVISOR, PerfilUsuario.JEFE_UNIDAD)
         emergencia = self._emergencias.obtener_por_mision(mision_id)
         if emergencia is None:
             return None
-        return MisionDetalleSchema.from_domain(_buscarMision(emergencia, mision_id))
+        mision = _buscarMision(emergencia, mision_id)
+        # Un jefe solo ve las misiones de su propia unidad; las demas se informan como inexistentes
+        if usuario.tiene_perfil(PerfilUsuario.JEFE_UNIDAD) and not self._es_de_su_unidad(usuario, mision):
+            return None
+        return MisionDetalleSchema.from_domain(mision)
+
+    # CU-09: la mision y la unidad verifican disponibilidad y requisitos; si algo falla no se guarda nada
+    def asignar_unidad(self, usuario, mision_id, datos):
+        usuario.exigir_perfil(PerfilUsuario.OPERADOR)
+        emergencia, mision = self._mision(mision_id)
+        unidad = self._unidad(datos.unidad_id)
+        ahora = self._reloj.ahora()
+        Operador(usuario.identificador, usuario.nombre).asignar_unidad(mision, unidad, ahora)
+        self._emergencias.guardar(emergencia)
+        self._bitacora.registrar(usuario, ahora, "ASIGNAR_MISION",
+                                 [("MISION", mision_id), ("UNIDAD", unidad.identificador),
+                                  ("EMERGENCIA", emergencia.identificador)],
+                                 [("estado", "Pendiente", mision.estado.nombre), ("unidad", "", unidad.identificador)])
+        return MisionDetalleSchema.from_domain(mision)
+
+    # CU-10: la reasignacion identifica las unidades anterior y nueva (seccion 9 del enunciado)
+    def reasignar_unidad(self, usuario, mision_id, datos):
+        usuario.exigir_perfil(PerfilUsuario.OPERADOR)
+        emergencia, mision = self._mision(mision_id)
+        nueva = self._unidad(datos.unidad_id)
+        anterior = mision.unidad_asignada()
+        ahora = self._reloj.ahora()
+        Operador(usuario.identificador, usuario.nombre).reasignar_unidad(mision, nueva, ahora)
+        self._emergencias.guardar(emergencia)
+        self._bitacora.registrar(usuario, ahora, "REASIGNAR_MISION",
+                                 [("MISION", mision_id), ("UNIDAD", anterior.identificador),
+                                  ("UNIDAD", nueva.identificador), ("EMERGENCIA", emergencia.identificador)],
+                                 [("unidad", anterior.identificador, nueva.identificador)])
+        return MisionDetalleSchema.from_domain(mision)
 
     # CU-11: el estado de la mision decide si puede cancelarse y libera la unidad si la tenia
     def cancelar_mision(self, usuario, mision_id):
         usuario.exigir_perfil(PerfilUsuario.OPERADOR)
-        emergencia = self._emergencias.obtener_por_mision(mision_id)
-        if emergencia is None:
-            raise NoEncontradoError(f"No existe la mision {mision_id}")
-        mision = _buscarMision(emergencia, mision_id)
+        emergencia, mision = self._mision(mision_id)
         estado_anterior = mision.estado.nombre
         unidad = mision.unidad_asignada()
         ahora = self._reloj.ahora()
         Operador(usuario.identificador, usuario.nombre).cancelar_mision(mision, ahora)
         self._emergencias.guardar(emergencia)
-        recursos = [("MISION", mision.identificador), ("EMERGENCIA", emergencia.identificador)]
+        recursos = [("MISION", mision_id), ("EMERGENCIA", emergencia.identificador)]
         if unidad is not None:
             recursos.append(("UNIDAD", unidad.identificador))
         self._bitacora.registrar(usuario, ahora, "CANCELAR_MISION", recursos,
                                  [("estado", estado_anterior, mision.estado.nombre)])
         return MisionDetalleSchema.from_domain(mision)
 
-    def _obtener(self, emergencia_id):
-        emergencia = self._emergencias.obtener(emergencia_id)
+    # CU-12: el jefe consulta las misiones asignadas o en ejecucion de su unidad
+    def listar_misiones_de_mi_unidad(self, usuario):
+        usuario.exigir_perfil(PerfilUsuario.JEFE_UNIDAD)
+        unidad = self._unidad_del_jefe(usuario)
+        misiones = self._emergencias.listar_misiones_activas_de_unidad(unidad.identificador)
+        return [MisionDetalleSchema.from_domain(mision) for mision in misiones]
+
+    # CU-13 a CU-16: el estado de la mision verifica que el jefe sea el de la unidad asignada
+    def iniciar_mision(self, usuario, mision_id):
+        jefe = self._jefe(usuario)
+        emergencia, mision = self._mision(mision_id)
+        unidad = mision.unidad_asignada()
+        ahora = self._reloj.ahora()
+        jefe.iniciar_mision(mision, ahora)
+        self._emergencias.guardar(emergencia)
+        self._bitacora.registrar(usuario, ahora, "INICIAR_MISION",
+                                 [("MISION", mision_id), ("UNIDAD", unidad.identificador),
+                                  ("EMERGENCIA", emergencia.identificador)],
+                                 [("estado", "Asignada", mision.estado.nombre)])
+        return MisionDetalleSchema.from_domain(mision)
+
+    def rechazar_mision(self, usuario, mision_id, datos):
+        jefe = self._jefe(usuario)
+        emergencia, mision = self._mision(mision_id)
+        unidad = mision.unidad_asignada()
+        ahora = self._reloj.ahora()
+        jefe.rechazar_mision(mision, datos.justificacion, ahora)
+        self._emergencias.guardar(emergencia)
+        self._bitacora.registrar(usuario, ahora, "RECHAZAR_MISION",
+                                 [("MISION", mision_id), ("UNIDAD", unidad.identificador),
+                                  ("EMERGENCIA", emergencia.identificador)],
+                                 [("estado", "Asignada", mision.estado.nombre), ("unidad", unidad.identificador, "")],
+                                 datos.justificacion)
+        return MisionDetalleSchema.from_domain(mision)
+
+    def registrar_novedad(self, usuario, mision_id, datos):
+        jefe = self._jefe(usuario)
+        emergencia, mision = self._mision(mision_id)
+        ahora = self._reloj.ahora()
+        jefe.agregar_novedad(mision, datos.texto, ahora)
+        self._emergencias.guardar(emergencia)
+        self._bitacora.registrar(usuario, ahora, "REGISTRAR_NOVEDAD",
+                                 [("MISION", mision_id), ("EMERGENCIA", emergencia.identificador)],
+                                 [("novedades", str(len(mision.novedades) - 1), str(len(mision.novedades)))])
+        return MisionDetalleSchema.from_domain(mision)
+
+    def finalizar_mision(self, usuario, mision_id, datos):
+        jefe = self._jefe(usuario)
+        emergencia, mision = self._mision(mision_id)
+        unidad = mision.unidad_asignada()
+        ahora = self._reloj.ahora()
+        jefe.finalizar_mision(mision, datos.resultado, datos.tareas_realizadas, ahora)
+        self._emergencias.guardar(emergencia)
+        self._bitacora.registrar(usuario, ahora, "FINALIZAR_MISION",
+                                 [("MISION", mision_id), ("UNIDAD", unidad.identificador),
+                                  ("EMERGENCIA", emergencia.identificador)],
+                                 [("estado", "EnEjecucion", mision.estado.nombre),
+                                  ("resultado", "", mision.estado.resultado.value)])
+        return MisionDetalleSchema.from_domain(mision)
+
+    # ----- Uso interno -----
+    def _mision(self, mision_id):
+        emergencia = self._emergencias.obtener_por_mision(mision_id)
         if emergencia is None:
-            raise NoEncontradoError(f"No existe la emergencia {emergencia_id}")
-        return emergencia
+            raise NoEncontradoError(f"No existe la mision {mision_id}")
+        return emergencia, _buscarMision(emergencia, mision_id)
+
+    def _unidad(self, unidad_id):
+        unidad = self._recursos.obtener_unidad(unidad_id)
+        if unidad is None:
+            raise NoEncontradoError(f"No existe la unidad {unidad_id}")
+        return unidad
+
+    def _jefe(self, usuario):
+        # La cuenta de jefe se vincula con un integrante del personal: es el objeto JefeUnidad del dominio
+        usuario.exigir_perfil(PerfilUsuario.JEFE_UNIDAD)
+        personal = None
+        if usuario.personal_id is not None:
+            personal = self._recursos.obtener_personal(usuario.personal_id)
+        if personal is None:
+            raise PermisoDenegadoError("La cuenta de jefe no esta vinculada con un integrante del personal")
+        return JefeUnidad(usuario.identificador, usuario.nombre, personal)
+
+    def _unidad_del_jefe(self, usuario):
+        unidad = None
+        if usuario.personal_id is not None:
+            unidad = self._recursos.obtener_unidad_por_jefe(usuario.personal_id)
+        if unidad is None:
+            raise PermisoDenegadoError("No tenes una unidad a cargo")
+        return unidad
+
+    def _es_de_su_unidad(self, usuario, mision):
+        if usuario.personal_id is None:
+            return False
+        unidad = self._recursos.obtener_unidad_por_jefe(usuario.personal_id)
+        if unidad is None:
+            return False
+        asignada = mision.unidad_asignada()
+        return asignada is not None and asignada.identificador == unidad.identificador
 
 
 def _buscarMision(emergencia, mision_id):

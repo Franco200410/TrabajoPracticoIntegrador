@@ -1,0 +1,20 @@
+meta {
+  name: Cancelar la mision para dejar U5 libre
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/misiones/{{misionSanitaria}}/cancelacion
+  body: none
+  auth: none
+}
+
+headers {
+  X-Usuario: O1
+}
+
+assert {
+  res.status: eq 200
+  res.body.estado: eq "Cancelada"
+}

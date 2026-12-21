@@ -4,7 +4,7 @@ from fastapi.responses import JSONResponse
 from app.comun.domain import DatoInvalidoError, JustificacionVaciaError
 from app.comun.errores import NoAutenticadoError, PermisoDenegadoError, NoEncontradoError
 from app.avisos.domain import ReportanteNoAutorizadoError
-from app.emergencias.domain import JefeNoResponsableError
+from app.emergencias.domain import JefeNoResponsableError, RequisitosNoSatisfechosError
 
 # Mapeo centralizado de errores de negocio a codigos HTTP.
 # Se recorre en orden: el primer tipo que coincide define el codigo
@@ -30,5 +30,8 @@ def codigoHttp(error):
 
 async def manejarErrorDeNegocio(request: Request, error):
     # El cliente recibe el motivo de negocio y el nombre del error, sin detalles internos
-    return JSONResponse(status_code=codigoHttp(error),
-                        content={"detail": str(error), "error": type(error).__name__})
+    contenido = {"detail": str(error), "error": type(error).__name__}
+    # Una asignacion rechazada informa cada requisito que la unidad no cumple
+    if isinstance(error, RequisitosNoSatisfechosError):
+        contenido["motivos"] = list(error.motivos)
+    return JSONResponse(status_code=codigoHttp(error), content=contenido)

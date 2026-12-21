@@ -1,15 +1,17 @@
 from app.identidad.repository import RepositorioCuentasEnMemoria, RepositorioCuentasMongo
 from app.avisos.repository import RepositorioAvisosEnMemoria, RepositorioAvisosMongo
 from app.emergencias.repository import RepositorioEmergenciasEnMemoria, RepositorioEmergenciasMongo
+from app.recursos.repository import RepositorioRecursosEnMemoria, RepositorioRecursosMongo
 from app.bitacora.repository import RepositorioBitacoraEnMemoria, RepositorioBitacoraMongo
 
 
 class Repositorios:
-    # Agrupa los repositorios que se crean al arrancar la API y se inyectan en los services
-    def __init__(self, cuentas, avisos, emergencias, bitacora):
+    # Agrupa los repositorios que se inyectan en los services
+    def __init__(self, cuentas, avisos, emergencias, recursos, bitacora):
         self._cuentas = cuentas
         self._avisos = avisos
         self._emergencias = emergencias
+        self._recursos = recursos
         self._bitacora = bitacora
 
     @property
@@ -25,20 +27,34 @@ class Repositorios:
         return self._emergencias
 
     @property
+    def recursos(self):
+        return self._recursos
+
+    @property
     def bitacora(self):
         return self._bitacora
 
 
 def crearRepositoriosEnMemoria():
-    # Mismos contratos, sin base: para los tests de services y para correr la API sin Docker
+    # Mismos contratos, sin base: para los tests de services y para correr la API sin Docker.
+    # Se crean una sola vez y se comparten, porque los datos viven en estos objetos
     return Repositorios(RepositorioCuentasEnMemoria(), RepositorioAvisosEnMemoria(),
-                        RepositorioEmergenciasEnMemoria(), RepositorioBitacoraEnMemoria())
+                        RepositorioEmergenciasEnMemoria(), RepositorioRecursosEnMemoria(),
+                        RepositorioBitacoraEnMemoria())
 
 def crearRepositoriosMongo(database):
+    # Se crean por solicitud: cada juego trae su propio mapa de identidad (ver RepositorioRecursosMongo)
     avisos = RepositorioAvisosMongo(database)
-    emergencias = RepositorioEmergenciasMongo(database, avisos)
-    bitacora = RepositorioBitacoraMongo(database)
-    avisos.crear_indices()
-    emergencias.crear_indices()
-    bitacora.crear_indices()
-    return Repositorios(RepositorioCuentasMongo(database), avisos, emergencias, bitacora)
+    recursos = RepositorioRecursosMongo(database)
+    emergencias = RepositorioEmergenciasMongo(database, avisos, recursos)
+    recursos.vincular_emergencias(emergencias)
+    return Repositorios(RepositorioCuentasMongo(database), avisos, emergencias, recursos,
+                        RepositorioBitacoraMongo(database))
+
+def crearIndicesMongo(database):
+    # Se llama una vez al arrancar la API; create_index no duplica un indice que ya existe
+    repositorios = crearRepositoriosMongo(database)
+    repositorios.avisos.crear_indices()
+    repositorios.emergencias.crear_indices()
+    repositorios.recursos.crear_indices()
+    repositorios.bitacora.crear_indices()

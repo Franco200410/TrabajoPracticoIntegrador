@@ -1,0 +1,26 @@
+meta {
+  name: PV14 U2 reservada no pasa a mantenimiento (409)
+  type: http
+  seq: 5
+}
+
+put {
+  url: {{baseUrl}}/unidades/U2/condicion
+  body: json
+  auth: none
+}
+
+headers {
+  X-Usuario: RR1
+}
+
+body:json {
+  {
+    "condicion": "MANTENIMIENTO"
+  }
+}
+
+assert {
+  res.status: eq 409
+  res.body.error: eq "UnidadComprometidaError"
+}

@@ -1,0 +1,26 @@
+meta {
+  name: PV10 U4 reservada no recibe otra mision (409)
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{baseUrl}}/misiones/{{misionEvacuacion4}}/asignacion
+  body: json
+  auth: none
+}
+
+headers {
+  X-Usuario: O1
+}
+
+body:json {
+  {
+    "unidad_id": "U4"
+  }
+}
+
+assert {
+  res.status: eq 409
+  res.body.error: eq "UnidadNoDisponibleError"
+}

@@ -1,0 +1,20 @@
+meta {
+  name: Cancelar la evacuacion de 4 personas
+  type: http
+  seq: 11
+}
+
+post {
+  url: {{baseUrl}}/misiones/{{misionEvacuacion4}}/cancelacion
+  body: none
+  auth: none
+}
+
+headers {
+  X-Usuario: O1
+}
+
+assert {
+  res.status: eq 200
+  res.body.estado: eq "Cancelada"
+}

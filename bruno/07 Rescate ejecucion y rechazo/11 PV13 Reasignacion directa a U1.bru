@@ -1,0 +1,27 @@
+meta {
+  name: PV13 Reasignacion directa a U1
+  type: http
+  seq: 11
+}
+
+post {
+  url: {{baseUrl}}/misiones/{{misionRescateU1}}/reasignacion
+  body: json
+  auth: none
+}
+
+headers {
+  X-Usuario: O1
+}
+
+body:json {
+  {
+    "unidad_id": "U1"
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.estado: eq "Asignada"
+  res.body.unidad_id: eq "U1"
+}

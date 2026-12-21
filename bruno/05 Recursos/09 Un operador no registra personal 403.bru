@@ -1,0 +1,26 @@
+meta {
+  name: Un operador no registra personal (403)
+  type: http
+  seq: 9
+}
+
+post {
+  url: {{baseUrl}}/personal
+  body: json
+  auth: none
+}
+
+headers {
+  X-Usuario: O1
+}
+
+body:json {
+  {
+    "nombre": "x",
+    "competencias": []
+  }
+}
+
+assert {
+  res.status: eq 403
+}

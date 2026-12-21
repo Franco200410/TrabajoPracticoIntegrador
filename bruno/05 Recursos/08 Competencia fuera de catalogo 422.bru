@@ -1,0 +1,19 @@
+meta {
+  name: Competencia fuera de catalogo (422)
+  type: http
+  seq: 8
+}
+
+delete {
+  url: {{baseUrl}}/personal/{{personalNuevo}}/competencias/BUCEO
+  body: none
+  auth: none
+}
+
+headers {
+  X-Usuario: RR1
+}
+
+assert {
+  res.status: eq 422
+}

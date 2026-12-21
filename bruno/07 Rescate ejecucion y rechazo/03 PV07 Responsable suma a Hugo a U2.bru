@@ -1,0 +1,32 @@
+meta {
+  name: PV07 Responsable suma a Hugo a U2
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/unidades/U2/integrantes
+  body: json
+  auth: none
+}
+
+headers {
+  X-Usuario: RR1
+}
+
+body:json {
+  {
+    "personal_id": "P8"
+  }
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("Hugo forma parte de la dotacion", function() {
+    var ids = res.body.dotacion.map(function(p) { return p.identificador; });
+    expect(ids).to.include("P8");
+  });
+}

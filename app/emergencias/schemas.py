@@ -8,6 +8,7 @@ from app.emergencias.domain import (
     MisionCancelada,
     MisionFinalizada,
     MisionEnEjecucion,
+    ResultadoMision,
 )
 
 
@@ -18,6 +19,23 @@ class MisionCrearSchema(BaseModel):
     objetivo: str
     # Solo la evacuacion la usa; el dominio la exige cuando corresponde
     cantidad_evacuados: int | None = Field(default=None, gt=0)
+
+class AsignacionSchema(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    unidad_id: str
+
+class RechazoSchema(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    justificacion: str
+
+class NovedadCrearSchema(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    texto: str
+
+class FinalizacionSchema(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    resultado: ResultadoMision
+    tareas_realizadas: str
 
 
 # ----- Salida -----

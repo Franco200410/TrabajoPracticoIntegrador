@@ -1,0 +1,22 @@
+meta {
+  name: Detalle de U3 con su transporte
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/unidades/U3
+  body: none
+  auth: none
+}
+
+headers {
+  X-Usuario: O1
+}
+
+assert {
+  res.status: eq 200
+  res.body.vehiculo.categoria: eq "TRANSPORTE_PERSONAS"
+  res.body.vehiculo.capacidad_evacuados: eq 6
+  res.body.compromiso: eq "Libre"
+}

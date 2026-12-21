@@ -3,13 +3,16 @@ from fastapi import Depends, Header, Request
 from app.avisos.service import ServicioAvisos
 from app.bitacora.service import ServicioBitacora
 from app.comun.errores import NoAutenticadoError
-from app.emergencias.service import ServicioEmergencias
+from app.emergencias.service import ServicioEmergencias, ServicioMisiones
 from app.internal.reloj import Reloj, GeneradorIdentificadores
+from app.recursos.service import ServicioRecursos
 
 
 def obtener_repositorios(request: Request):
-    # Los repositorios se crean una vez al arrancar (main.py) y se guardan en app.state: sin globals
-    return request.app.state.repositorios
+    # main.py deja en app.state como crear los repositorios: sin globals.
+    # FastAPI reutiliza el resultado dentro de una misma solicitud, asi todos los services
+    # de esa solicitud comparten los mismos repositorios (y el mismo mapa de identidad)
+    return request.app.state.crear_repositorios()
 
 
 def obtener_usuario(x_usuario: str | None = Header(default=None),
@@ -40,3 +43,13 @@ def obtener_servicio_emergencias(repositorios=Depends(obtener_repositorios),
                                  ) -> ServicioEmergencias:
     return ServicioEmergencias(repositorios.emergencias, repositorios.avisos, bitacora,
                                Reloj(), GeneradorIdentificadores())
+
+
+def obtener_servicio_misiones(repositorios=Depends(obtener_repositorios),
+                              bitacora: ServicioBitacora = Depends(obtener_servicio_bitacora)) -> ServicioMisiones:
+    return ServicioMisiones(repositorios.emergencias, repositorios.recursos, bitacora, Reloj())
+
+
+def obtener_servicio_recursos(repositorios=Depends(obtener_repositorios),
+                              bitacora: ServicioBitacora = Depends(obtener_servicio_bitacora)) -> ServicioRecursos:
+    return ServicioRecursos(repositorios.recursos, bitacora, Reloj(), GeneradorIdentificadores())

@@ -1,0 +1,26 @@
+meta {
+  name: Responsable agrega una competencia
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{baseUrl}}/personal/{{personalNuevo}}/competencias
+  body: json
+  auth: none
+}
+
+headers {
+  X-Usuario: RR1
+}
+
+body:json {
+  {
+    "competencia": "CONDUCCION"
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.competencias: length 2
+}

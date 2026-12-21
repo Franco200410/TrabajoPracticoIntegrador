@@ -1,0 +1,33 @@
+meta {
+  name: Responsable registra personal
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{baseUrl}}/personal
+  body: json
+  auth: none
+}
+
+headers {
+  X-Usuario: RR1
+}
+
+body:json {
+  {
+    "nombre": "Olga",
+    "competencias": [
+      "RESCATE"
+    ]
+  }
+}
+
+assert {
+  res.status: eq 201
+  res.body.unidad_id: isNull
+}
+
+vars:post-response {
+  personalNuevo: res.body.identificador
+}

@@ -1,0 +1,26 @@
+meta {
+  name: PV09 EQ1 pasa a fuera de servicio
+  type: http
+  seq: 2
+}
+
+put {
+  url: {{baseUrl}}/equipamiento/EQ1/estado
+  body: json
+  auth: none
+}
+
+headers {
+  X-Usuario: RR1
+}
+
+body:json {
+  {
+    "estado": "FUERA_DE_SERVICIO"
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.estado: eq "FUERA_DE_SERVICIO"
+}

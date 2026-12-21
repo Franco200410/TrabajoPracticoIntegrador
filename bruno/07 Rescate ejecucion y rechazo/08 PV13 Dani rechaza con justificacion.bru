@@ -1,0 +1,27 @@
+meta {
+  name: PV13 Dani rechaza con justificacion
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{baseUrl}}/misiones/{{misionRescateU1}}/rechazo
+  body: json
+  auth: none
+}
+
+headers {
+  X-Usuario: J2
+}
+
+body:json {
+  {
+    "justificacion": "Camino cortado por el agua"
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.estado: eq "Pendiente"
+  res.body.unidad_id: isNull
+}

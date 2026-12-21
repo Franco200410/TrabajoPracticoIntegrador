@@ -82,34 +82,36 @@ def test_mision_en_emergencia_inexistente(servicio_emergencias, luis):
                                                                             objetivo="x"))
 
 #--------------------------------------  CU-11 Cancelacion
-def test_cancelar_mision_pendiente(servicio_avisos, servicio_emergencias, repositorios, ana, luis):
+def test_cancelar_mision_pendiente(servicio_avisos, servicio_emergencias, servicio_misiones, repositorios, ana, luis):
     emergencia_id = emergenciaAceptada(servicio_avisos, ana, luis)
     mision = servicio_emergencias.crear_mision(luis, emergencia_id, MisionCrearSchema(tipo_mision="RESCATE",
                                                                                       objetivo="Rescate"))
-    cancelada = servicio_emergencias.cancelar_mision(luis, mision.identificador)
+    cancelada = servicio_misiones.cancelar_mision(luis, mision.identificador)
     assert cancelada.estado == "Cancelada"
     assert cancelada.fecha_cancelacion is not None
-    assert servicio_emergencias.obtener_mision(luis, mision.identificador).estado == "Cancelada"
+    assert servicio_misiones.obtener_mision(luis, mision.identificador).estado == "Cancelada"
     assert operaciones(repositorios, mision.identificador) == ["CREAR_MISION", "CANCELAR_MISION"]
 
-def test_una_mision_cancelada_no_se_cancela_de_nuevo(servicio_avisos, servicio_emergencias, repositorios, ana, luis):
+def test_una_mision_cancelada_no_se_cancela_de_nuevo(servicio_avisos, servicio_emergencias, servicio_misiones,
+                                                    repositorios, ana, luis):
     emergencia_id = emergenciaAceptada(servicio_avisos, ana, luis)
     mision = servicio_emergencias.crear_mision(luis, emergencia_id, MisionCrearSchema(tipo_mision="RESCATE",
                                                                                       objetivo="Rescate"))
-    servicio_emergencias.cancelar_mision(luis, mision.identificador)
+    servicio_misiones.cancelar_mision(luis, mision.identificador)
     with pytest.raises(TransicionNoPermitidaError):
-        servicio_emergencias.cancelar_mision(luis, mision.identificador)
+        servicio_misiones.cancelar_mision(luis, mision.identificador)
     assert operaciones(repositorios).count("CANCELAR_MISION") == 1
 
-def test_el_supervisor_consulta_pero_no_cancela(servicio_avisos, servicio_emergencias, ana, luis, sofia):
+def test_el_supervisor_consulta_pero_no_cancela(servicio_avisos, servicio_emergencias, servicio_misiones,
+                                               ana, luis, sofia):
     emergencia_id = emergenciaAceptada(servicio_avisos, ana, luis)
     mision = servicio_emergencias.crear_mision(luis, emergencia_id, MisionCrearSchema(tipo_mision="RESCATE",
                                                                                       objetivo="Rescate"))
-    assert servicio_emergencias.obtener_mision(sofia, mision.identificador).estado == "Pendiente"
+    assert servicio_misiones.obtener_mision(sofia, mision.identificador).estado == "Pendiente"
     with pytest.raises(PermisoDenegadoError):
-        servicio_emergencias.cancelar_mision(sofia, mision.identificador)
+        servicio_misiones.cancelar_mision(sofia, mision.identificador)
 
-def test_un_jefe_no_ve_misiones_en_esta_etapa(servicio_avisos, servicio_emergencias, ana, luis, bruno_jefe):
+def test_un_jefe_no_consulta_emergencias_completas(servicio_avisos, servicio_emergencias, ana, luis, bruno_jefe):
     emergencia_id = emergenciaAceptada(servicio_avisos, ana, luis)
     with pytest.raises(PermisoDenegadoError):
         servicio_emergencias.obtener_emergencia(bruno_jefe, emergencia_id)

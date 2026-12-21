@@ -1,0 +1,26 @@
+meta {
+  name: PV07 Ahora U2 se asigna
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/misiones/{{misionRescateU1}}/asignacion
+  body: json
+  auth: none
+}
+
+headers {
+  X-Usuario: O1
+}
+
+body:json {
+  {
+    "unidad_id": "U2"
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.unidad_id: eq "U2"
+}

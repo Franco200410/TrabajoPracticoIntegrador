@@ -7,10 +7,11 @@ from fastapi import FastAPI
 from app.avisos.router import router as avisos_router
 from app.comun.domain import CrceError
 from app.emergencias.router import router as emergencias_router
-from app.internal.carga_inicial import cargarCuentasDemo
+from app.recursos.router import router as recursos_router
+from app.internal.carga_inicial import cargarCuentasDemo, cargarRecursosDemo
 from app.internal.database import DatabaseConnection
 from app.internal.errores_http import manejarErrorDeNegocio
-from app.internal.repositorios import crearRepositoriosEnMemoria, crearRepositoriosMongo
+from app.internal.repositorios import crearRepositoriosEnMemoria, crearRepositoriosMongo, crearIndicesMongo
 
 
 @asynccontextmanager
@@ -20,11 +21,16 @@ async def lifespan(app: FastAPI):
     load_dotenv()
     conexion = None
     if os.getenv("CRCE_REPOSITORIOS", "mongo") == "memoria":
-        app.state.repositorios = crearRepositoriosEnMemoria()
+        repositorios = crearRepositoriosEnMemoria()
+        app.state.crear_repositorios = lambda: repositorios
     else:
         conexion = DatabaseConnection()
-        app.state.repositorios = crearRepositoriosMongo(conexion)
-    cargarCuentasDemo(app.state.repositorios.cuentas)
+        crearIndicesMongo(conexion)
+        app.state.crear_repositorios = lambda: crearRepositoriosMongo(conexion)
+    # Carga inicial reproducible: cuentas de demo y unidades con sus recursos
+    iniciales = app.state.crear_repositorios()
+    cargarCuentasDemo(iniciales.cuentas)
+    cargarRecursosDemo(iniciales.recursos)
     yield
     if conexion is not None:
         conexion.cerrar()
@@ -37,6 +43,7 @@ app.add_exception_handler(CrceError, manejarErrorDeNegocio)
 
 app.include_router(avisos_router)
 app.include_router(emergencias_router)
+app.include_router(recursos_router)
 
 
 @app.get("/")

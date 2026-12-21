@@ -1,0 +1,27 @@
+meta {
+  name: PV06 U3 con capacidad 6 se rechaza (409)
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/misiones/{{misionEvacuacion8}}/asignacion
+  body: json
+  auth: none
+}
+
+headers {
+  X-Usuario: O1
+}
+
+body:json {
+  {
+    "unidad_id": "U3"
+  }
+}
+
+assert {
+  res.status: eq 409
+  res.body.error: eq "RequisitosNoSatisfechosError"
+  res.body.motivos: isArray
+}

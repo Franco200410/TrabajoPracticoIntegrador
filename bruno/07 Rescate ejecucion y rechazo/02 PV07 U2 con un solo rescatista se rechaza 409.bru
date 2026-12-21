@@ -1,0 +1,26 @@
+meta {
+  name: PV07 U2 con un solo rescatista se rechaza (409)
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/misiones/{{misionRescateU1}}/asignacion
+  body: json
+  auth: none
+}
+
+headers {
+  X-Usuario: O1
+}
+
+body:json {
+  {
+    "unidad_id": "U2"
+  }
+}
+
+assert {
+  res.status: eq 409
+  res.body.error: eq "RequisitosNoSatisfechosError"
+}

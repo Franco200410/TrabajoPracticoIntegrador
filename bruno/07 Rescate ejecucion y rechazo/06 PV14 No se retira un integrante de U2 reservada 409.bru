@@ -1,0 +1,20 @@
+meta {
+  name: PV14 No se retira un integrante de U2 reservada (409)
+  type: http
+  seq: 6
+}
+
+delete {
+  url: {{baseUrl}}/unidades/U2/integrantes/P8
+  body: none
+  auth: none
+}
+
+headers {
+  X-Usuario: RR1
+}
+
+assert {
+  res.status: eq 409
+  res.body.error: eq "UnidadComprometidaError"
+}

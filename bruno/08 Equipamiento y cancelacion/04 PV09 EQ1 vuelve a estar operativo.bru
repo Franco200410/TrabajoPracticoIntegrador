@@ -1,0 +1,26 @@
+meta {
+  name: PV09 EQ1 vuelve a estar operativo
+  type: http
+  seq: 4
+}
+
+put {
+  url: {{baseUrl}}/equipamiento/EQ1/estado
+  body: json
+  auth: none
+}
+
+headers {
+  X-Usuario: RR1
+}
+
+body:json {
+  {
+    "estado": "OPERATIVO"
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.estado: eq "OPERATIVO"
+}

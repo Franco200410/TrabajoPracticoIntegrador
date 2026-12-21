@@ -1,0 +1,26 @@
+meta {
+  name: Transporte sin capacidad (422)
+  type: http
+  seq: 11
+}
+
+post {
+  url: {{baseUrl}}/vehiculos
+  body: json
+  auth: none
+}
+
+headers {
+  X-Usuario: RR1
+}
+
+body:json {
+  {
+    "categoria": "TRANSPORTE_PERSONAS"
+  }
+}
+
+assert {
+  res.status: eq 422
+  res.body.error: eq "DatoInvalidoError"
+}

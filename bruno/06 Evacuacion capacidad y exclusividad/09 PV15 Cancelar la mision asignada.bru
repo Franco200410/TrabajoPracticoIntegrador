@@ -1,0 +1,20 @@
+meta {
+  name: PV15 Cancelar la mision asignada
+  type: http
+  seq: 9
+}
+
+post {
+  url: {{baseUrl}}/misiones/{{misionEvacuacion8}}/cancelacion
+  body: none
+  auth: none
+}
+
+headers {
+  X-Usuario: O1
+}
+
+assert {
+  res.status: eq 200
+  res.body.estado: eq "Cancelada"
+}

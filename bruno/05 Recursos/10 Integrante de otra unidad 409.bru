@@ -1,0 +1,26 @@
+meta {
+  name: Integrante de otra unidad (409)
+  type: http
+  seq: 10
+}
+
+post {
+  url: {{baseUrl}}/unidades/U2/integrantes
+  body: json
+  auth: none
+}
+
+headers {
+  X-Usuario: RR1
+}
+
+body:json {
+  {
+    "personal_id": "P2"
+  }
+}
+
+assert {
+  res.status: eq 409
+  res.body.error: eq "RecursoYaAsignadoError"
+}

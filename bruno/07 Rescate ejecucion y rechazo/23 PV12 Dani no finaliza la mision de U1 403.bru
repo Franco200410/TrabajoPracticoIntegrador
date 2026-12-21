@@ -1,0 +1,26 @@
+meta {
+  name: PV12 Dani no finaliza la mision de U1 (403)
+  type: http
+  seq: 23
+}
+
+post {
+  url: {{baseUrl}}/misiones/{{misionRescateU1}}/finalizacion
+  body: json
+  auth: none
+}
+
+headers {
+  X-Usuario: J2
+}
+
+body:json {
+  {
+    "resultado": "SATISFACTORIO",
+    "tareas_realizadas": "x"
+  }
+}
+
+assert {
+  res.status: eq 403
+}

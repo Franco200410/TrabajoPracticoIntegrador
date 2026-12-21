@@ -1,0 +1,30 @@
+meta {
+  name: Crear mision de rescate
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/emergencias/{{emergenciaInundacion}}/misiones
+  body: json
+  auth: none
+}
+
+headers {
+  X-Usuario: O1
+}
+
+body:json {
+  {
+    "tipo_mision": "RESCATE",
+    "objetivo": "Rescatar vecinos aislados"
+  }
+}
+
+assert {
+  res.status: eq 201
+}
+
+vars:post-response {
+  misionRescateU1: res.body.identificador
+}

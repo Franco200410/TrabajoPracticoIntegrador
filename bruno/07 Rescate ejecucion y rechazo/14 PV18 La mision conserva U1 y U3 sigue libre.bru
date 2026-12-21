@@ -1,0 +1,21 @@
+meta {
+  name: PV18 La mision conserva U1 y U3 sigue libre
+  type: http
+  seq: 14
+}
+
+get {
+  url: {{baseUrl}}/misiones/{{misionRescateU1}}
+  body: none
+  auth: none
+}
+
+headers {
+  X-Usuario: O1
+}
+
+assert {
+  res.status: eq 200
+  res.body.unidad_id: eq "U1"
+  res.body.estado: eq "Asignada"
+}

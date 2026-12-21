@@ -1,0 +1,21 @@
+meta {
+  name: PV06 La mision sigue pendiente
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/misiones/{{misionEvacuacion8}}
+  body: none
+  auth: none
+}
+
+headers {
+  X-Usuario: O1
+}
+
+assert {
+  res.status: eq 200
+  res.body.estado: eq "Pendiente"
+  res.body.unidad_id: isNull
+}

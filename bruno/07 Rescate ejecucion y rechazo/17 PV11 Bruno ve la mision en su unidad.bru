@@ -1,0 +1,26 @@
+meta {
+  name: PV11 Bruno ve la mision en su unidad
+  type: http
+  seq: 17
+}
+
+get {
+  url: {{baseUrl}}/mi-unidad/misiones
+  body: none
+  auth: none
+}
+
+headers {
+  X-Usuario: J1
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("la mision asignada a U1 esta en la lista", function() {
+    var ids = res.body.map(function(m) { return m.identificador; });
+    expect(ids).to.include(bru.getVar("misionRescateU1"));
+  });
+}
