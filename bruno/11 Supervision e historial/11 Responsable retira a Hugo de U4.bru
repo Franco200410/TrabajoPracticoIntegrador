@@ -7,11 +7,11 @@ meta {
 delete {
   url: {{baseUrl}}/unidades/U4/integrantes/P8
   body: none
-  auth: none
+  auth: bearer
 }
 
-headers {
-  X-Usuario: RR1
+auth:bearer {
+  token: {{tokenRR1}}
 }
 
 assert {

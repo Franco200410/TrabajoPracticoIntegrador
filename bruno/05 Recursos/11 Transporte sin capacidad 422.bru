@@ -7,11 +7,11 @@ meta {
 post {
   url: {{baseUrl}}/vehiculos
   body: json
-  auth: none
+  auth: bearer
 }
 
-headers {
-  X-Usuario: RR1
+auth:bearer {
+  token: {{tokenRR1}}
 }
 
 body:json {

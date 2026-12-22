@@ -1,0 +1,26 @@
+meta {
+  name: Beto inicia sesion
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/sesion
+  body: formUrlEncoded
+  auth: none
+}
+
+body:form-urlencoded {
+  username: R2
+  password: {{claveDemo}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.token_type: eq "bearer"
+  res.body.usuario.perfil: eq "REPORTANTE"
+}
+
+vars:post-response {
+  tokenR2: res.body.access_token
+}

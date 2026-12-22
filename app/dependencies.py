@@ -1,10 +1,13 @@
-from fastapi import Depends, Header, Request
+from fastapi import Depends, Request
+from fastapi.security import OAuth2PasswordBearer
 
 from app.avisos.service import ServicioAvisos
 from app.bitacora.service import ServicioBitacora, ServicioHistorial
 from app.comun.errores import NoAutenticadoError
 from app.emergencias.service import ServicioEmergencias, ServicioMisiones
+from app.identidad.service import ServicioIdentidad
 from app.internal.reloj import Reloj, GeneradorIdentificadores
+from app.internal.seguridad import HasheadorContrasenas
 from app.recursos.service import ServicioRecursos
 
 
@@ -15,17 +18,22 @@ def obtener_repositorios(request: Request):
     return request.app.state.crear_repositorios()
 
 
-def obtener_usuario(x_usuario: str | None = Header(default=None),
-                    repositorios=Depends(obtener_repositorios)):
-    # Identificacion provisoria hasta incorporar la autenticacion: el cliente envia solo
-    # su identificador y el perfil sale de la cuenta guardada en el servidor.
-    # Cuando se agregue la autenticacion real, cambia solo esta funcion
-    if x_usuario is None or x_usuario.strip() == "":
-        raise NoAutenticadoError("Falta identificar al usuario (encabezado X-Usuario)")
-    usuario = repositorios.cuentas.obtener(x_usuario.strip())
-    if usuario is None:
-        raise NoAutenticadoError("Usuario desconocido")
-    return usuario
+# Lee el encabezado Authorization: Bearer <token>. tokenUrl le indica a /docs donde iniciar sesion.
+# auto_error=False: la falta de token la informa nuestro propio error (401 con el formato de la API)
+esquema_oauth2 = OAuth2PasswordBearer(tokenUrl="sesion", auto_error=False)
+
+
+def obtener_servicio_identidad(repositorios=Depends(obtener_repositorios)) -> ServicioIdentidad:
+    return ServicioIdentidad(repositorios.cuentas, repositorios.sesiones, HasheadorContrasenas(), Reloj())
+
+
+def obtener_usuario(token: str | None = Depends(esquema_oauth2),
+                    service: ServicioIdentidad = Depends(obtener_servicio_identidad)):
+    # Toda operacion protegida recibe el usuario desde aca: el perfil y el vinculo salen
+    # de la cuenta asociada a la sesion, nunca de datos que elija el cliente
+    if token is None:
+        raise NoAutenticadoError("Falta iniciar sesion")
+    return service.usuario_de_token(token)
 
 
 def obtener_servicio_bitacora(repositorios=Depends(obtener_repositorios)) -> ServicioBitacora:

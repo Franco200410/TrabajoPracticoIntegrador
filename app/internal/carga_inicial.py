@@ -1,5 +1,5 @@
 from app.bitacora.domain import PerfilUsuario
-from app.identidad.domain import Usuario
+from app.identidad.domain import Cuenta
 from app.recursos.domain import (
     BaseOperativa,
     Personal,
@@ -13,7 +13,8 @@ from app.recursos.domain import (
 )
 
 # Carga inicial reproducible para demostrar los cinco perfiles y los escenarios PV (seccion 9 del enunciado).
-# Cada jefe se vincula con el integrante del personal que es jefe de su unidad
+# Cada jefe se vincula con el integrante del personal que es jefe de su unidad.
+# Todas las cuentas de demo usan la contrasena de CRCE_CLAVE_DEMO (documentada en el README)
 CUENTAS_DEMO = (
     ("R1", "Ana Reportante", PerfilUsuario.REPORTANTE, None),
     ("R2", "Beto Reportante", PerfilUsuario.REPORTANTE, None),
@@ -30,10 +31,12 @@ R = Competencia.RESCATE
 P = Competencia.PRIMEROS_AUXILIOS
 
 
-def cargarCuentasDemo(repositorio_cuentas):
-    # guardar reemplaza si ya existe: correrla en cada arranque no duplica cuentas
+def cargarCuentasDemo(repositorio_cuentas, hasheador, clave_demo):
+    # Solo crea las cuentas que faltan: no duplica cuentas ni vuelve a hashear en cada arranque
     for identificador, nombre, perfil, personal_id in CUENTAS_DEMO:
-        repositorio_cuentas.guardar(Usuario(identificador, nombre, perfil, personal_id))
+        if repositorio_cuentas.obtener(identificador) is None:
+            repositorio_cuentas.guardar(Cuenta(identificador, nombre, perfil, hasheador.hashear(clave_demo),
+                                               personal_id))
 
 
 def cargarRecursosDemo(repositorio_recursos):

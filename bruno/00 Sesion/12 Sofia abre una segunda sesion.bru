@@ -1,0 +1,26 @@
+meta {
+  name: Sofia abre una segunda sesion
+  type: http
+  seq: 12
+}
+
+post {
+  url: {{baseUrl}}/sesion
+  body: formUrlEncoded
+  auth: none
+}
+
+body:form-urlencoded {
+  username: S1
+  password: {{claveDemo}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.token_type: eq "bearer"
+  res.body.usuario.perfil: eq "SUPERVISOR"
+}
+
+vars:post-response {
+  tokenS1Extra: res.body.access_token
+}

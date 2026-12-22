@@ -7,11 +7,11 @@ meta {
 post {
   url: {{baseUrl}}/misiones/{{misionRiberaRescate2}}/finalizacion
   body: json
-  auth: none
+  auth: bearer
 }
 
-headers {
-  X-Usuario: J1
+auth:bearer {
+  token: {{tokenJ1}}
 }
 
 body:json {

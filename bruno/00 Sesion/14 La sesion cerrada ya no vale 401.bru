@@ -1,0 +1,19 @@
+meta {
+  name: La sesion cerrada ya no vale (401)
+  type: http
+  seq: 14
+}
+
+get {
+  url: {{baseUrl}}/sesion
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{tokenS1Extra}}
+}
+
+assert {
+  res.status: eq 401
+}

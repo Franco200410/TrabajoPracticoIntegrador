@@ -1,0 +1,25 @@
+meta {
+  name: Token inventado (401)
+  type: http
+  seq: 11
+}
+
+get {
+  url: {{baseUrl}}/sesion
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: token-inventado
+}
+
+assert {
+  res.status: eq 401
+}
+
+tests {
+  test("pide autenticarse con Bearer", function() {
+    expect(res.headers["www-authenticate"]).to.equal("Bearer");
+  });
+}

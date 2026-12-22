@@ -1,0 +1,21 @@
+meta {
+  name: Sin sesion iniciada (401)
+  type: http
+  seq: 8
+}
+
+get {
+  url: {{baseUrl}}/avisos
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 401
+}
+
+tests {
+  test("pide autenticarse con Bearer", function() {
+    expect(res.headers["www-authenticate"]).to.equal("Bearer");
+  });
+}

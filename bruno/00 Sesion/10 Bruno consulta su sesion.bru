@@ -1,0 +1,22 @@
+meta {
+  name: Bruno consulta su sesion
+  type: http
+  seq: 10
+}
+
+get {
+  url: {{baseUrl}}/sesion
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{tokenJ1}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.identificador: eq "J1"
+  res.body.perfil: eq "JEFE_UNIDAD"
+  res.body.personal_id: eq "P1"
+}

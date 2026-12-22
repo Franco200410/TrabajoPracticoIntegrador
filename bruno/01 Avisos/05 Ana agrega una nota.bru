@@ -7,11 +7,11 @@ meta {
 post {
   url: {{baseUrl}}/avisos/{{avisoAna}}/notas
   body: json
-  auth: none
+  auth: bearer
 }
 
-headers {
-  X-Usuario: R1
+auth:bearer {
+  token: {{tokenR1}}
 }
 
 body:json {

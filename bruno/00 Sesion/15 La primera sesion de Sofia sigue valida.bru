@@ -1,0 +1,20 @@
+meta {
+  name: La primera sesion de Sofia sigue valida
+  type: http
+  seq: 15
+}
+
+get {
+  url: {{baseUrl}}/sesion
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{tokenS1}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.identificador: eq "S1"
+}

@@ -7,11 +7,11 @@ meta {
 post {
   url: {{baseUrl}}/avisos/{{avisoBeto}}/descarte
   body: json
-  auth: none
+  auth: bearer
 }
 
-headers {
-  X-Usuario: O1
+auth:bearer {
+  token: {{tokenO1}}
 }
 
 body:json {

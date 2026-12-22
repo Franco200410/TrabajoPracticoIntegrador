@@ -34,4 +34,9 @@ async def manejarErrorDeNegocio(request: Request, error):
     # Una asignacion rechazada informa cada requisito que la unidad no cumple
     if isinstance(error, RequisitosNoSatisfechosError):
         contenido["motivos"] = list(error.motivos)
-    return JSONResponse(status_code=codigoHttp(error), content=contenido)
+    codigo = codigoHttp(error)
+    # Un 401 indica al cliente que debe autenticarse con un token Bearer (estandar de OAuth2)
+    encabezados = None
+    if codigo == 401:
+        encabezados = {"WWW-Authenticate": "Bearer"}
+    return JSONResponse(status_code=codigo, content=contenido, headers=encabezados)

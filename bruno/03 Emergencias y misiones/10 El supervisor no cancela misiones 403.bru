@@ -7,11 +7,11 @@ meta {
 post {
   url: {{baseUrl}}/misiones/{{misionEvacuacion}}/cancelacion
   body: none
-  auth: none
+  auth: bearer
 }
 
-headers {
-  X-Usuario: S1
+auth:bearer {
+  token: {{tokenS1}}
 }
 
 assert {

@@ -1,0 +1,26 @@
+meta {
+  name: Marta inicia sesion
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/sesion
+  body: formUrlEncoded
+  auth: none
+}
+
+body:form-urlencoded {
+  username: RR1
+  password: {{claveDemo}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.token_type: eq "bearer"
+  res.body.usuario.perfil: eq "RESPONSABLE_RECURSOS"
+}
+
+vars:post-response {
+  tokenRR1: res.body.access_token
+}

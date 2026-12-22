@@ -7,11 +7,11 @@ meta {
 post {
   url: {{baseUrl}}/misiones/{{misionRescateU1}}/inicio
   body: none
-  auth: none
+  auth: bearer
 }
 
-headers {
-  X-Usuario: J1
+auth:bearer {
+  token: {{tokenJ1}}
 }
 
 assert {

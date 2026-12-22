@@ -1,0 +1,26 @@
+meta {
+  name: Luis inicia sesion
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/sesion
+  body: formUrlEncoded
+  auth: none
+}
+
+body:form-urlencoded {
+  username: O1
+  password: {{claveDemo}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.token_type: eq "bearer"
+  res.body.usuario.perfil: eq "OPERADOR"
+}
+
+vars:post-response {
+  tokenO1: res.body.access_token
+}

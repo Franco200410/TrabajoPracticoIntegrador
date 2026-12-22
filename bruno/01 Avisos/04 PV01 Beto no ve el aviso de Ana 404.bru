@@ -7,11 +7,11 @@ meta {
 get {
   url: {{baseUrl}}/avisos/{{avisoAna}}
   body: none
-  auth: none
+  auth: bearer
 }
 
-headers {
-  X-Usuario: R2
+auth:bearer {
+  token: {{tokenR2}}
 }
 
 assert {

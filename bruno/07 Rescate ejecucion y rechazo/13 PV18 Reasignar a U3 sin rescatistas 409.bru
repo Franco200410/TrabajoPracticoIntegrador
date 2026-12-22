@@ -7,11 +7,11 @@ meta {
 post {
   url: {{baseUrl}}/misiones/{{misionRescateU1}}/reasignacion
   body: json
-  auth: none
+  auth: bearer
 }
 
-headers {
-  X-Usuario: O1
+auth:bearer {
+  token: {{tokenO1}}
 }
 
 body:json {

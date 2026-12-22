@@ -1,0 +1,26 @@
+meta {
+  name: Ana inicia sesion
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/sesion
+  body: formUrlEncoded
+  auth: none
+}
+
+body:form-urlencoded {
+  username: R1
+  password: {{claveDemo}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.token_type: eq "bearer"
+  res.body.usuario.perfil: eq "REPORTANTE"
+}
+
+vars:post-response {
+  tokenR1: res.body.access_token
+}

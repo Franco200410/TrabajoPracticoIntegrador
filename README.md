@@ -8,9 +8,9 @@ Trabajo Práctico Integrador de Paradigmas de Programación V (FIE). API HTTP en
 app/
   main.py               arranque de la API, routers y manejador central de errores
   dependencies.py       inyección de services, repositorios y usuario (Depends)
-  internal/             conexión a Mongo, reloj, identificadores, carga inicial, errores HTTP
+  internal/             conexión a Mongo, reloj, identificadores, seguridad, carga inicial, errores HTTP
   comun/                catálogos y errores compartidos (TipoSituacion, Gravedad, CrceError)
-  identidad/            usuario autenticado y cuentas de demostración
+  identidad/            cuentas, sesiones e inicio de sesión (domain, schemas, service, repository, router)
   avisos/               domain, schemas, service, repository, router
   emergencias/          domain, schemas, service, repository, router (incluye misiones)
   recursos/             domain, schemas, service, repository, router (unidades y catálogo)
@@ -50,6 +50,8 @@ uv run fastapi dev app/main.py   # API con recarga automática
 
 Para probar sin MongoDB, poné `CRCE_REPOSITORIOS=memoria` en el `.env`: la API usa los repositorios en memoria y los datos se pierden al reiniciarla.
 
+El `.env` tiene que incluir `CRCE_CLAVE_DEMO` (la contraseña de las cuentas de demo). Si lo copiaste antes de la etapa 4, volvé a copiarlo desde `.env.example`; sin esa variable la API no arranca.
+
 ## Tests
 
 ```bash
@@ -66,6 +68,8 @@ Bruno es un cliente para probar APIs: cada solicitud (método, URL, cuerpo y ver
 2. Arriba a la derecha seleccioná el entorno **local** (`baseUrl = http://localhost:8000`).
 3. Click derecho sobre la colección → **Run** para correr todas las solicitudes en orden.
 
+La carpeta `00 Sesion` inicia sesión con cada usuario de demo y guarda su token (`tokenR1`, `tokenO1`, etc.); el resto de las solicitudes lo envía como `Authorization: Bearer`. Los tokens viven mientras Bruno está abierto: para correr una carpeta suelta después de reabrirlo, corré antes `00 Sesion`.
+
 Desde la terminal también se puede correr con Bruno CLI:
 
 ```bash
@@ -77,6 +81,7 @@ Las carpetas siguen el orden de los escenarios e incluyen los casos de error esp
 
 | Carpeta | Escenarios |
 |---|---|
+| 00 Sesion | CU-23: inicio y cierre de sesión, credenciales inválidas |
 | 01 Avisos | PV01 |
 | 02 Evaluacion | PV02 |
 | 03 Emergencias y misiones | PV03, PV04 |
@@ -91,11 +96,21 @@ Las carpetas siguen el orden de los escenarios e incluyen los casos de error esp
 
 La colección se puede correr varias veces seguidas sobre la misma base: cada misión termina cancelada o finalizada y las carpetas devuelven las unidades a su composición inicial (por ejemplo, Hugo vuelve a quedar libre al final de la carpeta 07).
 
-## Usuarios de demostración
+## Autenticación y usuarios de demostración
 
-Mientras no esté incorporada la autenticación, cada solicitud identifica al usuario con el encabezado `X-Usuario`. El cliente envía solo el identificador; el perfil sale de la cuenta guardada en el servidor (se carga al arrancar la API).
+Cada usuario tiene su cuenta con contraseña. Para operar, primero se inicia sesión y después cada solicitud envía el token recibido:
 
-| X-Usuario | Nombre | Perfil |
+```bash
+curl -X POST http://localhost:8000/sesion -d "username=O1&password=crce2026"
+# {"access_token": "...", "token_type": "bearer", "vence": "...", "usuario": {...}}
+curl http://localhost:8000/emergencias/abiertas -H "Authorization: Bearer <access_token>"
+```
+
+En http://localhost:8000/docs, el botón **Authorize** pide usuario y contraseña y agrega el token a todas las pruebas.
+
+Al arrancar, la API crea las cuentas de demo que falten (carga inicial reproducible). Todas usan la contraseña de la variable `CRCE_CLAVE_DEMO`, que en `docker-compose.yaml` y `.env.example` es **`crce2026`**. La contraseña se fija al crear la cuenta: si se cambia la variable, las cuentas ya creadas conservan la anterior (`docker compose down -v` las vuelve a crear).
+
+| Usuario | Nombre | Perfil |
 |---|---|---|
 | R1 | Ana Reportante | Reportante |
 | R2 | Beto Reportante | Reportante |
@@ -104,6 +119,13 @@ Mientras no esté incorporada la autenticación, cada solicitud identifica al us
 | J1 | Bruno Jefe | Jefe de unidad U1 (personal P1) |
 | J2 | Dani Jefe | Jefe de unidad U2 (personal P4) |
 | S1 | Sofia Supervisora | Supervisor |
+
+Cómo se protege:
+
+- La contraseña se guarda solo como hash PBKDF2-HMAC-SHA256 (600.000 iteraciones, sal aleatoria por cuenta), calculado con la librería estándar de Python (`hashlib`).
+- Usuario inexistente, contraseña incorrecta y cuenta deshabilitada responden lo mismo (401 `Usuario o contrasena incorrectos`), con el mismo tiempo de cálculo: la respuesta no revela qué cuentas existen.
+- El token es un valor aleatorio de 32 bytes. En la base se guarda su huella SHA-256, no el token. La sesión vence a las 8 horas (Mongo borra las vencidas con un índice TTL) y `DELETE /sesion` la cierra antes.
+- El perfil y el vínculo del jefe con su personal salen de la cuenta guardada en el servidor; el cliente no puede elegirlos.
 
 ## Unidades de demostración
 
@@ -126,6 +148,9 @@ El compromiso de una unidad (Libre, Reservada o EnEjecucion) no se guarda: se de
 
 | Método y ruta | Caso de uso | Perfil |
 |---|---|---|
+| `POST /sesion` | CU-23 iniciar sesión (formulario `username`, `password`) | Todos, sin token |
+| `GET /sesion` | datos del usuario de la sesión | Todos |
+| `DELETE /sesion` | cerrar la sesión | Todos |
 | `POST /avisos` | CU-01 registrar aviso | Reportante |
 | `GET /avisos` | CU-03 listar avisos (propios; `?estado=Pendiente` para el operador) | Reportante, Operador, Supervisor |
 | `GET /avisos/{id}` | CU-03 detalle del aviso | Reportante dueño, Operador, Supervisor |
@@ -182,7 +207,7 @@ Todos los errores de negocio pasan por un único traductor a HTTP (`app/internal
 
 | Código | Cuándo |
 |---|---|
-| 401 | falta el encabezado `X-Usuario` o el usuario no existe |
+| 401 | credenciales incorrectas, falta el token, o la sesión venció o se cerró (la respuesta incluye `WWW-Authenticate: Bearer`) |
 | 403 | el perfil no puede hacer la operación, o el recurso pertenece a otro usuario |
 | 404 | el recurso no existe (un aviso ajeno también se informa como inexistente) |
 | 409 | la regla de negocio no lo permite en el estado actual (aviso ya evaluado, misión incompatible, transición inválida, unidad comprometida o no apta). Si la unidad no cumple los requisitos de la misión, la respuesta agrega `motivos` con cada requisito que falta |

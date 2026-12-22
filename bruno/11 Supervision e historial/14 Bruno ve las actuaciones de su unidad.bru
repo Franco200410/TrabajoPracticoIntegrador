@@ -7,11 +7,11 @@ meta {
 get {
   url: {{baseUrl}}/historial?recurso_id={{misionRiberaRescate2}}
   body: none
-  auth: none
+  auth: bearer
 }
 
-headers {
-  X-Usuario: J1
+auth:bearer {
+  token: {{tokenJ1}}
 }
 
 assert {

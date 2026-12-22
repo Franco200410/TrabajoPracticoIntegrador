@@ -6,11 +6,15 @@ from app.bitacora.domain import PerfilUsuario
 from app.bitacora.service import ServicioBitacora, ServicioHistorial
 from app.emergencias.service import ServicioEmergencias, ServicioMisiones
 from app.identidad.domain import Usuario
-from app.internal.carga_inicial import cargarRecursosDemo
+from app.identidad.service import ServicioIdentidad
+from app.internal.carga_inicial import cargarRecursosDemo, cargarCuentasDemo
+from app.internal.seguridad import HasheadorContrasenas
 from app.internal.repositorios import crearRepositoriosEnMemoria
 from app.recursos.service import ServicioRecursos
 
 # Fixtures compartidas por los tests de services: repositorios en memoria, sin MongoDB
+
+CLAVE_DEMO = "clave-de-prueba"
 
 
 class RelojFijo:
@@ -69,6 +73,16 @@ def servicio_misiones(repositorios, reloj, ids):
 def servicio_recursos(repositorios, reloj, ids):
     bitacora = ServicioBitacora(repositorios.bitacora, ids)
     return ServicioRecursos(repositorios.recursos, bitacora, reloj, ids)
+
+@pytest.fixture
+def hasheador():
+    # Pocas iteraciones: los tests verifican el mecanismo, no la demora del hash
+    return HasheadorContrasenas(iteraciones=1000)
+
+@pytest.fixture
+def servicio_identidad(repositorios, hasheador, reloj):
+    cargarCuentasDemo(repositorios.cuentas, hasheador, CLAVE_DEMO)
+    return ServicioIdentidad(repositorios.cuentas, repositorios.sesiones, hasheador, reloj)
 
 @pytest.fixture
 def servicio_historial(repositorios):

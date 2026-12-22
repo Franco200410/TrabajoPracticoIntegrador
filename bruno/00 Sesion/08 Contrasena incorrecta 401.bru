@@ -1,0 +1,27 @@
+meta {
+  name: Contrasena incorrecta (401)
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{baseUrl}}/sesion
+  body: formUrlEncoded
+  auth: none
+}
+
+body:form-urlencoded {
+  username: O1
+  password: incorrecta
+}
+
+assert {
+  res.status: eq 401
+  res.body.detail: eq "Usuario o contrasena incorrectos"
+}
+
+tests {
+  test("pide autenticarse con Bearer", function() {
+    expect(res.headers["www-authenticate"]).to.equal("Bearer");
+  });
+}

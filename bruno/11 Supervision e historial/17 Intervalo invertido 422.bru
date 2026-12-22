@@ -7,11 +7,11 @@ meta {
 get {
   url: {{baseUrl}}/historial?desde=2026-12-31T00:00:00&hasta=2026-01-01T00:00:00
   body: none
-  auth: none
+  auth: bearer
 }
 
-headers {
-  X-Usuario: S1
+auth:bearer {
+  token: {{tokenS1}}
 }
 
 assert {

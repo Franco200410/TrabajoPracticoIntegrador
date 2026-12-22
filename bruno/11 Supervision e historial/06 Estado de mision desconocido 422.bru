@@ -7,11 +7,11 @@ meta {
 get {
   url: {{baseUrl}}/misiones?estado=Perdida
   body: none
-  auth: none
+  auth: bearer
 }
 
-headers {
-  X-Usuario: S1
+auth:bearer {
+  token: {{tokenS1}}
 }
 
 assert {
