@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block titulo %}Aviso {{ aviso.identificador }}{% endblock %}
+{% block contenido %}
+{% set es_reportante = usuario.tiene_perfil(Perfil.REPORTANTE) %}
+<h1>Aviso {{ aviso.identificador }} <span class="estado estado-{{ aviso.estado }}">{{ aviso.estado|legible }}</span></h1>
+<div class="columnas">
+  <div class="tarjeta">
+    <dl>
+      <dt>Ubicación</dt><dd>{{ aviso.ubicacion }}</dd>
+      <dt>Tipo</dt><dd>{{ aviso.tipo|legible }}</dd>
+      <dt>Gravedad estimada</dt><dd>{{ aviso.gravedad_estimada|legible }}</dd>
+      <dt>Descripción</dt><dd>{{ aviso.descripcion }}</dd>
+      <dt>Reportante</dt><dd>{{ aviso.reportante_id }}</dd>
+      <dt>Registrado</dt><dd>{{ aviso.fecha_registro|fecha }}</dd>
+    </dl>
+  </div>
+  {% if aviso.evaluacion %}
+  <div class="tarjeta">
+    <h2 style="margin-top:0">Evaluación</h2>
+    <dl>
+      <dt>Operador</dt><dd>{{ aviso.evaluacion.operador }}</dd>
+      <dt>Fecha</dt><dd>{{ aviso.evaluacion.fecha_hora|fecha }}</dd>
+      {% if aviso.evaluacion.justificacion %}<dt>Justificación</dt><dd>{{ aviso.evaluacion.justificacion }}</dd>{% endif %}
+      {% if aviso.evaluacion.tipo_confirmado %}
+      <dt>Tipo confirmado</dt><dd>{{ aviso.evaluacion.tipo_confirmado|legible }}</dd>
+      <dt>Gravedad confirmada</dt><dd>{{ aviso.evaluacion.gravedad_confirmada|legible }}</dd>
+      {% endif %}
+      {% if aviso.evaluacion.emergencia_id and not es_reportante %}
+      <dt>Emergencia</dt><dd><a href="/gui/emergencias/{{ aviso.evaluacion.emergencia_id }}">{{ aviso.evaluacion.emergencia_id }}</a></dd>
+      {% endif %}
+    </dl>
+  </div>
+  {% endif %}
+  {% if vista %}
+  <div class="tarjeta">
+    <h2 style="margin-top:0">Estado de la emergencia</h2>
+    <dl>
+      <dt>Tipo</dt><dd>{{ vista.tipo|legible }}</dd>
+      <dt>Gravedad</dt><dd>{{ vista.gravedad|legible }}</dd>
+      <dt>Ubicación</dt><dd>{{ vista.ubicacion }}</dd>
+      <dt>Estado</dt><dd><span class="estado estado-{{ vista.estado }}">{{ vista.estado|legible }}</span></dd>
+    </dl>
+  </div>
+  {% endif %}
+</div>
+
+<h2>Notas</h2>
+{% for n in aviso.notas %}
+<div class="tarjeta"><span class="nota">{{ n.fecha_hora|fecha }} · {{ n.autor }}</span><br>{{ n.texto }}</div>
+{% else %}
+<p class="nota">El aviso no tiene notas.</p>
+{% endfor %}
+
+{% if es_reportante and aviso.estado == "Pendiente" %}
+<div class="tarjeta">
+  <form method="post" action="/gui/avisos/{{ aviso.identificador }}/notas" class="bloque">
+    <label for="texto">Agregar una nota</label>
+    <textarea id="texto" name="texto" rows="2" required></textarea>
+    <button>Agregar nota</button>
+  </form>
+</div>
+{% endif %}
+
+{% if usuario.tiene_perfil(Perfil.OPERADOR) and aviso.estado == "Pendiente" %}
+<div class="columnas">
+  <div class="tarjeta">
+    <h2 style="margin-top:0">Aceptar y crear la emergencia</h2>
+    <form method="post" action="/gui/avisos/{{ aviso.identificador }}/aceptacion" class="bloque">
+      <label for="tipo_confirmado">Tipo confirmado</label>
+      <select id="tipo_confirmado" name="tipo_confirmado">
+        {% for t in tipos %}<option value="{{ t.value }}" {{ "selected" if t == aviso.tipo }}>{{ t|legible }}</option>{% endfor %}
+      </select>
+      <label for="gravedad_confirmada">Gravedad confirmada</label>
+      <select id="gravedad_confirmada" name="gravedad_confirmada">
+        {% for g in gravedades %}<option value="{{ g.value }}" {{ "selected" if g == aviso.gravedad_estimada }}>{{ g|legible }}</option>{% endfor %}
+      </select>
+      <button>Aceptar aviso</button>
+    </form>
+  </div>
+  <div class="tarjeta">
+    <h2 style="margin-top:0">Descartar</h2>
+    <form method="post" action="/gui/avisos/{{ aviso.identificador }}/descarte" class="bloque">
+      <label for="justificacion">Justificación</label>
+      <textarea id="justificacion" name="justificacion" rows="3"></textarea>
+      <button class="peligro">Descartar aviso</button>
+    </form>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

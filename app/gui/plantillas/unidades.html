@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block titulo %}Unidades{% endblock %}
+{% block contenido %}
+<h1>Unidades de respuesta</h1>
+<table>
+  <tr><th>Unidad</th><th>Base</th><th>Vehículo</th><th>Dotación</th><th>Equipamiento</th><th>Condición</th><th>Compromiso</th></tr>
+  {% for u in unidades %}
+  <tr>
+    <td><a href="/gui/unidades/{{ u.identificador }}">{{ u.identificador }}</a></td>
+    <td>{{ u.base.ubicacion }}</td>
+    <td>{{ u.vehiculo.categoria|legible }}{% if u.vehiculo.capacidad_evacuados %} ({{ u.vehiculo.capacidad_evacuados }}){% endif %}</td>
+    <td>{% for p in u.dotacion %}{{ p.nombre }}{{ ", " if not loop.last }}{% endfor %}</td>
+    <td>{% for e in u.equipamiento %}{{ e.categoria|legible }}{{ ", " if not loop.last }}{% else %}-{% endfor %}</td>
+    <td><span class="estado estado-{{ u.condicion_servicio.value }}">{{ u.condicion_servicio|legible }}</span></td>
+    <td><span class="estado estado-{{ u.compromiso }}">{{ u.compromiso|legible }}</span></td>
+  </tr>
+  {% else %}
+  <tr><td colspan="7" class="nota">No hay unidades.</td></tr>
+  {% endfor %}
+</table>
+
+{% if catalogo %}
+<div class="tarjeta">
+  <h2 style="margin-top:0">Crear una unidad con recursos libres</h2>
+  {% if catalogo.personal_libre and catalogo.vehiculos_libres %}
+  <form method="post" action="/gui/unidades" class="bloque">
+    <div class="columnas">
+      <div>
+        <label for="base_id">Base</label>
+        <select id="base_id" name="base_id">{% for b in catalogo.bases %}<option value="{{ b.identificador }}">{{ b.identificador }} · {{ b.ubicacion }}</option>{% endfor %}</select>
+        <label for="jefe_id">Jefe</label>
+        <select id="jefe_id" name="jefe_id">{% for p in catalogo.personal_libre %}<option value="{{ p.identificador }}">{{ p.identificador }} · {{ p.nombre }}</option>{% endfor %}</select>
+        <label for="vehiculo_id">Vehículo</label>
+        <select id="vehiculo_id" name="vehiculo_id">{% for v in catalogo.vehiculos_libres %}<option value="{{ v.identificador }}">{{ v.identificador }} · {{ v.categoria|legible }}</option>{% endfor %}</select>
+      </div>
+      <div>
+        <label for="dotacion_ids">Otros integrantes (Ctrl o Cmd para elegir varios)</label>
+        <select id="dotacion_ids" name="dotacion_ids" multiple size="4">{% for p in catalogo.personal_libre %}<option value="{{ p.identificador }}">{{ p.identificador }} · {{ p.nombre }}</option>{% endfor %}</select>
+        <label for="equipamiento_ids">Equipamiento</label>
+        <select id="equipamiento_ids" name="equipamiento_ids" multiple size="3">{% for e in catalogo.equipamiento_libre %}<option value="{{ e.identificador }}">{{ e.identificador }} · {{ e.categoria|legible }}</option>{% endfor %}</select>
+      </div>
+    </div>
+    <button>Crear unidad</button>
+  </form>
+  {% else %}<p class="nota">Para crear una unidad hace falta al menos una persona y un vehículo libres: registralos en Recursos.</p>{% endif %}
+  <p class="nota">Solo se listan los recursos libres: un recurso pertenece a una sola unidad a la vez.</p>
+</div>
+{% endif %}
+{% endblock %}

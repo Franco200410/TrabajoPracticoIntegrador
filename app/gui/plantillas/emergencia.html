@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block titulo %}Emergencia {{ emergencia.identificador }}{% endblock %}
+{% block contenido %}
+{% set abierta = emergencia.estado == "ABIERTA" %}
+<h1>Emergencia {{ emergencia.identificador }} <span class="estado estado-{{ emergencia.estado }}">{{ emergencia.estado|legible }}</span></h1>
+<div class="tarjeta">
+  <dl>
+    <dt>Ubicación</dt><dd>{{ emergencia.ubicacion }}</dd>
+    <dt>Tipo</dt><dd>{{ emergencia.tipo|legible }}</dd>
+    <dt>Gravedad</dt><dd>{{ emergencia.gravedad|legible }}</dd>
+    <dt>Aviso de origen</dt><dd><a href="/gui/avisos/{{ emergencia.aviso_origen_id }}">{{ emergencia.aviso_origen_id }}</a></dd>
+    <dt>Creada</dt><dd>{{ emergencia.fecha_creacion|fecha }}</dd>
+    {% if not abierta %}
+    <dt>Cerrada</dt><dd>{{ emergencia.fecha_cierre|fecha }} por {{ emergencia.supervisor_cierre_id }}</dd>
+    {% endif %}
+  </dl>
+</div>
+
+<h2>Misiones</h2>
+<table>
+  <tr><th>Misión</th><th>Tipo</th><th>Objetivo</th><th>Unidad</th><th>Resultado</th><th>Estado</th></tr>
+  {% for m in emergencia.misiones %}
+  <tr>
+    <td><a href="/gui/misiones/{{ m.identificador }}">{{ m.identificador }}</a></td>
+    <td>{{ m.tipo_mision|legible }}{% if m.cantidad_evacuados %} ({{ m.cantidad_evacuados }} personas){% endif %}</td>
+    <td>{{ m.objetivo }}</td>
+    <td>{{ m.unidad_id or "-" }}</td>
+    <td>{{ m.resultado|legible }}</td>
+    <td><span class="estado estado-{{ m.estado }}">{{ m.estado|legible }}</span></td>
+  </tr>
+  {% else %}
+  <tr><td colspan="6" class="nota">Todavía no tiene misiones.</td></tr>
+  {% endfor %}
+</table>
+
+{% if usuario.tiene_perfil(Perfil.OPERADOR) and abierta %}
+<div class="tarjeta">
+  <h2 style="margin-top:0">Crear una misión</h2>
+  <form method="post" action="/gui/emergencias/{{ emergencia.identificador }}/misiones" class="bloque">
+    <div class="columnas">
+      <div>
+        <label for="tipo_mision">Tipo de misión</label>
+        <select id="tipo_mision" name="tipo_mision">{% for t in tipos_mision %}<option value="{{ t }}">{{ t|legible }}</option>{% endfor %}</select>
+      </div>
+      <div>
+        <label for="cantidad_evacuados">Cantidad de evacuados (solo evacuación)</label>
+        <input id="cantidad_evacuados" name="cantidad_evacuados" inputmode="numeric">
+      </div>
+    </div>
+    <label for="objetivo">Objetivo</label>
+    <input id="objetivo" name="objetivo" required>
+    <button>Crear misión</button>
+  </form>
+  <p class="nota">El tipo de situación limita las misiones posibles: por ejemplo, un accidente vial no admite evacuación.</p>
+</div>
+{% endif %}
+
+{% if usuario.tiene_perfil(Perfil.SUPERVISOR) and abierta %}
+<div class="tarjeta">
+  <h2 style="margin-top:0">Cierre</h2>
+  {% if emergencia.puede_cerrarse %}
+  <p>Se cumplen las condiciones de cierre.</p>
+  {% else %}
+  <p class="nota">Todavía no se cumplen las condiciones: todas las misiones deben estar finalizadas o canceladas
+    y al menos una debe haber terminado con resultado satisfactorio.</p>
+  {% endif %}
+  <form method="post" action="/gui/emergencias/{{ emergencia.identificador }}/cierre">
+    <button class="peligro">Cerrar emergencia</button>
+  </form>
+</div>
+{% endif %}
+
+<p><a href="/gui/historial?recurso_id={{ emergencia.identificador }}">Ver el historial de esta emergencia</a></p>
+{% endblock %}

@@ -8,6 +8,7 @@ from app.avisos.router import router as avisos_router
 from app.bitacora.router import router as bitacora_router
 from app.comun.domain import CrceError
 from app.emergencias.router import router as emergencias_router
+from app.gui.router import router as gui_router, mostrarErrorGui
 from app.identidad.router import router as identidad_router
 from app.recursos.router import router as recursos_router
 from app.internal.carga_inicial import cargarCuentasDemo, cargarRecursosDemo
@@ -44,16 +45,24 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="CRCE - Centro Regional de Coordinacion de Emergencias", lifespan=lifespan)
 
-# Todos los errores de negocio pasan por un unico traductor a HTTP
-app.add_exception_handler(CrceError, manejarErrorDeNegocio)
+async def manejarError(request, error):
+    # Todos los errores de negocio pasan por un unico traductor: la API responde JSON
+    # y la interfaz grafica muestra una pagina o vuelve al inicio de sesion
+    if request.url.path.startswith("/gui"):
+        return mostrarErrorGui(request, error)
+    return await manejarErrorDeNegocio(request, error)
+
+
+app.add_exception_handler(CrceError, manejarError)
 
 app.include_router(identidad_router)
 app.include_router(avisos_router)
 app.include_router(emergencias_router)
 app.include_router(recursos_router)
 app.include_router(bitacora_router)
+app.include_router(gui_router)
 
 
 @app.get("/")
 def raiz():
-    return {"servicio": "CRCE", "documentacion": "/docs"}
+    return {"servicio": "CRCE", "documentacion": "/docs", "interfaz": "/gui"}

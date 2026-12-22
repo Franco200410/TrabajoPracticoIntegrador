@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block titulo %}CRCE{% endblock %} · CRCE</title>
+  <style>
+    body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; margin: 0; color: #1f2933; background: #f5f7fa; }
+    header { background: #1f3a5f; color: #fff; padding: 10px 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; }
+    header .marca { font-size: 1.1rem; }
+    header .marca span { opacity: .75; font-size: .85rem; margin-left: 6px; }
+    nav { display: flex; flex-wrap: wrap; gap: 4px; flex-basis: 100%; order: 3; }
+    nav a { color: #fff; text-decoration: none; padding: 6px 10px; border-radius: 4px; }
+    nav a:hover { background: rgba(255,255,255,.15); }
+    .sesion { display: flex; align-items: center; gap: 8px; font-size: .9rem; margin-left: auto; }
+    .perfil { background: #fff; color: #1f3a5f; border-radius: 10px; padding: 2px 8px; font-weight: 600; }
+    main { max-width: 1150px; margin: 0 auto; padding: 16px 24px 48px; }
+    h1 { font-size: 1.5rem; margin: 12px 0; }
+    h2 { font-size: 1.15rem; margin: 24px 0 8px; }
+    a { color: #1f5fa8; }
+    table { width: 100%; border-collapse: collapse; background: #fff; margin: 8px 0; }
+    th, td { border: 1px solid #d9e2ec; padding: 6px 8px; text-align: left; vertical-align: top; font-size: .92rem; }
+    th { background: #e8eef5; }
+    .tarjeta { background: #fff; border: 1px solid #d9e2ec; border-radius: 6px; padding: 12px 16px; margin: 12px 0; }
+    .columnas { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 0 16px; }
+    dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; margin: 0; }
+    dt { font-weight: 600; color: #52606d; }
+    dd { margin: 0; }
+    form.bloque label { display: block; margin: 8px 0 2px; font-weight: 600; font-size: .9rem; }
+    form.bloque input, form.bloque select, form.bloque textarea { width: 100%; box-sizing: border-box; padding: 6px; font: inherit; }
+    form.bloque button { margin-top: 10px; }
+    form.en-linea { display: inline; }
+    form.filtros { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; }
+    form.filtros label { display: flex; flex-direction: column; font-size: .85rem; font-weight: 600; }
+    button { background: #1f5fa8; color: #fff; border: 0; border-radius: 4px; padding: 6px 12px; cursor: pointer; font: inherit; }
+    button.secundario { background: #52606d; }
+    button.peligro { background: #b42318; }
+    header button { background: transparent; border: 1px solid #fff; }
+    .aviso { padding: 10px 14px; border-radius: 6px; margin: 12px 0; }
+    .ok { background: #e3f9e5; border: 1px solid #57ae5b; }
+    .error { background: #ffe3e3; border: 1px solid #e12d39; }
+    .nota { color: #52606d; font-size: .9rem; }
+    .estado { display: inline-block; border-radius: 10px; padding: 1px 8px; font-size: .85rem; font-weight: 600; background: #e4e7eb; }
+    .estado-Pendiente, .estado-Reservada { background: #fff3c4; }
+    .estado-Asignada { background: #dceefb; }
+    .estado-EnEjecucion, .estado-ABIERTA { background: #ffe8d9; }
+    .estado-Finalizada, .estado-Aceptado, .estado-Libre, .estado-OPERATIVO, .estado-HABILITADA { background: #e3f9e5; }
+    .estado-Cancelada, .estado-Descartado, .estado-CERRADA { background: #e4e7eb; }
+    .estado-FUERA_DE_SERVICIO, .estado-MANTENIMIENTO { background: #ffe3e3; }
+  </style>
+</head>
+<body>
+<header>
+  <div class="marca"><strong>CRCE</strong><span>Centro Regional de Coordinación de Emergencias</span></div>
+  {% if usuario %}
+  <nav>
+    {% for texto, enlace in menu %}<a href="{{ enlace }}">{{ texto }}</a>{% endfor %}
+  </nav>
+  <div class="sesion">
+    {{ usuario.nombre }} <span class="perfil">{{ usuario.perfil|legible }}</span>
+    <form method="post" action="/gui/salir" class="en-linea"><button>Salir</button></form>
+  </div>
+  {% endif %}
+</header>
+<main>
+  {% if mensaje %}<p class="aviso ok">{{ mensaje }}</p>{% endif %}
+  {% if error %}<p class="aviso error"><strong>No se pudo completar la operación.</strong> {{ error }}</p>{% endif %}
+  {% block contenido %}{% endblock %}
+</main>
+</body>
+</html>

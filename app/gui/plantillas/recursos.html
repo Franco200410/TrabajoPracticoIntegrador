@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block titulo %}Recursos{% endblock %}
+{% block contenido %}
+{% set edita = usuario.tiene_perfil(Perfil.RESPONSABLE_RECURSOS) %}
+<h1>Catálogo de recursos</h1>
+
+<h2>Personal</h2>
+<table>
+  <tr><th>Personal</th><th>Competencias</th><th>Unidad</th>{% if edita %}<th>Agregar competencia</th>{% endif %}</tr>
+  {% for p in catalogo.personal %}
+  <tr>
+    <td>{{ p.identificador }} {{ p.nombre }}</td>
+    <td>{% for c in p.competencias %}{{ c|legible }}{% if edita %} <form method="post" action="/gui/personal/{{ p.identificador }}/competencias/{{ c.value }}/retiro" class="en-linea"><button class="secundario" title="Quitar">×</button></form>{% endif %}{{ "," if not loop.last }} {% else %}-{% endfor %}</td>
+    <td>{{ p.unidad_id or "Libre" }}</td>
+    {% if edita %}
+    <td><form method="post" action="/gui/personal/{{ p.identificador }}/competencias" class="en-linea">
+      <select name="competencia">{% for c in competencias %}<option value="{{ c.value }}">{{ c|legible }}</option>{% endfor %}</select>
+      <button class="secundario">Agregar</button></form></td>
+    {% endif %}
+  </tr>
+  {% endfor %}
+</table>
+
+<h2>Vehículos</h2>
+<table>
+  <tr><th>Vehículo</th><th>Categoría</th><th>Unidad</th><th>Estado</th></tr>
+  {% for v in catalogo.vehiculos %}
+  <tr>
+    <td>{{ v.identificador }}</td>
+    <td>{{ v.categoria|legible }}{% if v.capacidad_evacuados %} ({{ v.capacidad_evacuados }} personas){% endif %}</td>
+    <td>{{ v.unidad_id or "Libre" }}</td>
+    <td><span class="estado estado-{{ v.estado.value }}">{{ v.estado|legible }}</span>
+      {% if edita %}<form method="post" action="/gui/vehiculos/{{ v.identificador }}/estado" class="en-linea">
+        <select name="estado">{% for e in estados_recurso %}<option value="{{ e.value }}" {{ "selected" if e == v.estado }}>{{ e|legible }}</option>{% endfor %}</select>
+        <button class="secundario">Cambiar</button></form>{% endif %}</td>
+  </tr>
+  {% endfor %}
+</table>
+
+<h2>Equipamiento</h2>
+<table>
+  <tr><th>Equipo</th><th>Categoría</th><th>Unidad</th><th>Estado</th></tr>
+  {% for e in catalogo.equipamiento %}
+  <tr>
+    <td>{{ e.identificador }}</td>
+    <td>{{ e.categoria|legible }}</td>
+    <td>{{ e.unidad_id or "Libre" }}</td>
+    <td><span class="estado estado-{{ e.estado.value }}">{{ e.estado|legible }}</span>
+      {% if edita %}<form method="post" action="/gui/equipamiento/{{ e.identificador }}/estado" class="en-linea">
+        <select name="estado">{% for s in estados_recurso %}<option value="{{ s.value }}" {{ "selected" if s == e.estado }}>{{ s|legible }}</option>{% endfor %}</select>
+        <button class="secundario">Cambiar</button></form>{% endif %}</td>
+  </tr>
+  {% endfor %}
+</table>
+
+<h2>Bases operativas</h2>
+<table>
+  <tr><th>Base</th><th>Ubicación</th></tr>
+  {% for b in catalogo.bases %}<tr><td>{{ b.identificador }}</td><td>{{ b.ubicacion }}</td></tr>{% endfor %}
+</table>
+
+{% if edita %}
+<h2>Registrar recursos</h2>
+<div class="columnas">
+  <div class="tarjeta">
+    <form method="post" action="/gui/personal" class="bloque">
+      <strong>Personal</strong>
+      <label for="nombre">Nombre</label>
+      <input id="nombre" name="nombre" required>
+      <label>Competencias</label>
+      {% for c in competencias %}<label style="font-weight:normal"><input type="checkbox" name="competencias" value="{{ c.value }}" style="width:auto"> {{ c|legible }}</label>{% endfor %}
+      <button>Registrar personal</button>
+    </form>
+  </div>
+  <div class="tarjeta">
+    <form method="post" action="/gui/vehiculos" class="bloque">
+      <strong>Vehículo</strong>
+      <label for="categoria">Categoría</label>
+      <select id="categoria" name="categoria">{% for c in categorias_vehiculo %}<option value="{{ c }}">{{ c|legible }}</option>{% endfor %}</select>
+      <label for="capacidad_evacuados">Capacidad de evacuados (solo transporte)</label>
+      <input id="capacidad_evacuados" name="capacidad_evacuados" inputmode="numeric">
+      <button>Registrar vehículo</button>
+    </form>
+    <form method="post" action="/gui/equipamiento" class="bloque">
+      <strong>Equipamiento</strong>
+      <label for="categoria_equipo">Categoría</label>
+      <select id="categoria_equipo" name="categoria">{% for c in categorias_equipo %}<option value="{{ c.value }}">{{ c|legible }}</option>{% endfor %}</select>
+      <button>Registrar equipamiento</button>
+    </form>
+  </div>
+  <div class="tarjeta">
+    <form method="post" action="/gui/bases" class="bloque">
+      <strong>Base operativa</strong>
+      <label for="ubicacion">Ubicación</label>
+      <input id="ubicacion" name="ubicacion" required>
+      <button>Registrar base</button>
+    </form>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block titulo %}Unidad {{ unidad.identificador }}{% endblock %}
+{% block contenido %}
+<h1>Unidad {{ unidad.identificador }}</h1>
+{% include "_unidad.html" %}
+
+{% if catalogo %}
+{% if unidad.compromiso != "Libre" %}
+<p class="aviso error">La unidad está comprometida ({{ unidad.compromiso|legible }}): no admite cambios de composición, condición ni estado de sus recursos hasta que termine la misión.</p>
+{% endif %}
+<div class="columnas">
+  <div class="tarjeta">
+    <h2 style="margin-top:0">Integrantes</h2>
+    <table>
+      {% for p in unidad.dotacion %}
+      <tr><td>{{ p.identificador }} {{ p.nombre }}</td>
+        <td>{% if p.identificador != unidad.jefe_id %}
+          <form method="post" action="/gui/unidades/{{ unidad.identificador }}/integrantes/{{ p.identificador }}/retiro" class="en-linea"><button class="secundario">Retirar</button></form>
+          {% else %}<span class="nota">jefe</span>{% endif %}</td></tr>
+      {% endfor %}
+    </table>
+    {% if catalogo.personal_libre %}
+    <form method="post" action="/gui/unidades/{{ unidad.identificador }}/integrantes" class="bloque">
+      <label for="personal_id">Agregar integrante libre</label>
+      <select id="personal_id" name="personal_id">{% for p in catalogo.personal_libre %}<option value="{{ p.identificador }}">{{ p.identificador }} · {{ p.nombre }} ({% for c in p.competencias %}{{ c|legible }}{{ ", " if not loop.last }}{% endfor %})</option>{% endfor %}</select>
+      <button>Agregar</button>
+    </form>
+    {% else %}<p class="nota">No hay personal libre para agregar.</p>{% endif %}
+  </div>
+  <div class="tarjeta">
+    <h2 style="margin-top:0">Vehículo y equipamiento</h2>
+    {% if catalogo.vehiculos_libres %}
+    <form method="post" action="/gui/unidades/{{ unidad.identificador }}/vehiculo" class="bloque">
+      <label for="vehiculo_id">Reemplazar vehículo por uno libre</label>
+      <select id="vehiculo_id" name="vehiculo_id">{% for v in catalogo.vehiculos_libres %}<option value="{{ v.identificador }}">{{ v.identificador }} · {{ v.categoria|legible }}</option>{% endfor %}</select>
+      <button>Reemplazar</button>
+    </form>
+    {% else %}<p class="nota">No hay vehículos libres para reemplazar.</p>{% endif %}
+    <table>
+      {% for e in unidad.equipamiento %}
+      <tr><td>{{ e.identificador }} {{ e.categoria|legible }}</td>
+        <td><form method="post" action="/gui/unidades/{{ unidad.identificador }}/equipamiento/{{ e.identificador }}/retiro" class="en-linea"><button class="secundario">Retirar</button></form></td></tr>
+      {% endfor %}
+    </table>
+    {% if catalogo.equipamiento_libre %}
+    <form method="post" action="/gui/unidades/{{ unidad.identificador }}/equipamiento" class="bloque">
+      <label for="equipo_id">Agregar equipamiento libre</label>
+      <select id="equipo_id" name="equipo_id">{% for e in catalogo.equipamiento_libre %}<option value="{{ e.identificador }}">{{ e.identificador }} · {{ e.categoria|legible }}</option>{% endfor %}</select>
+      <button>Agregar</button>
+    </form>
+    {% else %}<p class="nota">No hay equipamiento libre para agregar.</p>{% endif %}
+  </div>
+  <div class="tarjeta">
+    <h2 style="margin-top:0">Condición de servicio</h2>
+    <form method="post" action="/gui/unidades/{{ unidad.identificador }}/condicion" class="bloque">
+      <label for="condicion">Condición</label>
+      <select id="condicion" name="condicion">{% for c in condiciones %}<option value="{{ c.value }}" {{ "selected" if c == unidad.condicion_servicio }}>{{ c|legible }}</option>{% endfor %}</select>
+      <button>Cambiar condición</button>
+    </form>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

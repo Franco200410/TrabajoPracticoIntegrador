@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block titulo %}Historial{% endblock %}
+{% block contenido %}
+<h1>Historial de operaciones</h1>
+<form method="get" action="/gui/historial" class="filtros">
+  <label>Recurso<input name="recurso_id" value="{{ filtros.recurso_id }}" placeholder="por ejemplo U1" size="14"></label>
+  <label>Operación<input name="operacion" value="{{ filtros.operacion }}" placeholder="por ejemplo ASIGNAR_MISION" size="20"></label>
+  <label>Desde<input type="datetime-local" name="desde" value="{{ filtros.desde }}"></label>
+  <label>Hasta<input type="datetime-local" name="hasta" value="{{ filtros.hasta }}"></label>
+  <button class="secundario">Filtrar</button>
+</form>
+{% if error_filtro %}<p class="aviso error">{{ error_filtro }}</p>{% endif %}
+<p class="nota">
+  {% if usuario.tiene_perfil(Perfil.OPERADOR) %}Ves las operaciones sobre avisos, emergencias y misiones.
+  {% elif usuario.tiene_perfil(Perfil.JEFE_UNIDAD) %}Ves las actuaciones sobre misiones de tu unidad.
+  {% else %}Ves todas las operaciones registradas.{% endif %}
+  Los registros no se modifican ni se borran. Horas de Argentina.
+</p>
+<table>
+  <tr><th>Fecha y hora</th><th>Actor</th><th>Operación</th><th>Recursos</th><th>Cambios</th><th>Motivo</th></tr>
+  {% for r in registros %}
+  <tr>
+    <td>{{ r.fecha_hora|fecha }}</td>
+    <td>{{ r.actor_id }} <span class="nota">({{ r.perfil_actor|legible }})</span></td>
+    <td>{{ r.operacion }}</td>
+    <td>{% for x in r.recursos %}{{ x.tipo|legible }} {{ x.identificador }}<br>{% endfor %}</td>
+    <td>{% for c in r.cambios %}{{ c.atributo }}: {{ c.valor_anterior or "—" }} → {{ c.valor_nuevo }}<br>{% endfor %}</td>
+    <td>{{ r.motivo or "" }}</td>
+  </tr>
+  {% else %}
+  <tr><td colspan="6" class="nota">No hay registros para estos filtros.</td></tr>
+  {% endfor %}
+</table>
+{% endblock %}

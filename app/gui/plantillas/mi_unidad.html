@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block titulo %}Mi unidad{% endblock %}
+{% block contenido %}
+<h1>Mi unidad {{ unidad.identificador }} <span class="estado estado-{{ unidad.compromiso }}">{{ unidad.compromiso|legible }}</span></h1>
+{% include "_unidad.html" %}
+<h2>Misiones activas de la unidad</h2>
+<table>
+  <tr><th>Misión</th><th>Tipo</th><th>Objetivo</th><th>Creada</th><th>Estado</th></tr>
+  {% for m in misiones %}
+  <tr>
+    <td><a href="/gui/misiones/{{ m.identificador }}">{{ m.identificador }}</a></td>
+    <td>{{ m.tipo_mision|legible }}</td>
+    <td>{{ m.objetivo }}</td>
+    <td>{{ m.fecha_creacion|fecha }}</td>
+    <td><span class="estado estado-{{ m.estado }}">{{ m.estado|legible }}</span></td>
+  </tr>
+  {% else %}
+  <tr><td colspan="5" class="nota">La unidad no tiene misiones asignadas ni en ejecución.</td></tr>
+  {% endfor %}
+</table>
+{% endblock %}

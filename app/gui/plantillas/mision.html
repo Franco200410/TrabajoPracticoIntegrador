@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block titulo %}Misión {{ mision.identificador }}{% endblock %}
+{% block contenido %}
+{% set es_operador = usuario.tiene_perfil(Perfil.OPERADOR) %}
+{% set es_jefe = usuario.tiene_perfil(Perfil.JEFE_UNIDAD) %}
+<h1>Misión {{ mision.identificador }} <span class="estado estado-{{ mision.estado }}">{{ mision.estado|legible }}</span></h1>
+<div class="tarjeta">
+  <dl>
+    <dt>Emergencia</dt>
+    <dd>{% if es_jefe %}{{ mision.emergencia_id }}{% else %}<a href="/gui/emergencias/{{ mision.emergencia_id }}">{{ mision.emergencia_id }}</a>{% endif %}</dd>
+    <dt>Tipo</dt><dd>{{ mision.tipo_mision|legible }}</dd>
+    <dt>Objetivo</dt><dd>{{ mision.objetivo }}</dd>
+    {% if mision.cantidad_evacuados %}<dt>Evacuados</dt><dd>{{ mision.cantidad_evacuados }} personas</dd>{% endif %}
+    <dt>Creada</dt><dd>{{ mision.fecha_creacion|fecha }}</dd>
+    <dt>Unidad</dt><dd>{{ mision.unidad_id or "Sin asignar" }}</dd>
+    {% if mision.fecha_inicio %}<dt>Inicio</dt><dd>{{ mision.fecha_inicio|fecha }}</dd>{% endif %}
+    {% if mision.fecha_fin %}<dt>Fin</dt><dd>{{ mision.fecha_fin|fecha }}</dd>{% endif %}
+    {% if mision.fecha_cancelacion %}<dt>Cancelada</dt><dd>{{ mision.fecha_cancelacion|fecha }}</dd>{% endif %}
+    {% if mision.resultado %}<dt>Resultado</dt><dd>{{ mision.resultado|legible }}</dd>{% endif %}
+    {% if mision.tareas_realizadas %}<dt>Tareas realizadas</dt><dd>{{ mision.tareas_realizadas }}</dd>{% endif %}
+  </dl>
+</div>
+
+<h2>Novedades</h2>
+{% for n in mision.novedades %}
+<div class="tarjeta"><span class="nota">{{ n.fecha_hora|fecha }} · {{ n.autor }}</span><br>{{ n.texto }}</div>
+{% else %}
+<p class="nota">Sin novedades.</p>
+{% endfor %}
+
+{% if es_operador %}
+  {% if mision.estado in ("Pendiente", "Asignada") %}
+  <div class="tarjeta">
+    {% set reasignar = mision.estado == "Asignada" %}
+    <h2 style="margin-top:0">{{ "Reasignar a otra unidad" if reasignar else "Asignar una unidad" }}</h2>
+    <form method="post" action="/gui/misiones/{{ mision.identificador }}/{{ 'reasignacion' if reasignar else 'asignacion' }}" class="bloque">
+      <label for="unidad_id">Unidad</label>
+      <select id="unidad_id" name="unidad_id">
+        {% for u in unidades %}
+        <option value="{{ u.identificador }}">{{ u.identificador }} · {{ u.compromiso|legible }} · {{ u.condicion_servicio|legible }} · vehículo {{ u.vehiculo.categoria|legible }}{% if u.vehiculo.capacidad_evacuados %} ({{ u.vehiculo.capacidad_evacuados }} personas){% endif %} · {{ u.dotacion|length }} integrantes</option>
+        {% endfor %}
+      </select>
+      <button>{{ "Reasignar" if reasignar else "Asignar" }}</button>
+    </form>
+    <p class="nota">Si la unidad no cumple los requisitos de la misión, se informa cada motivo y no se guarda ningún cambio.</p>
+  </div>
+  <form method="post" action="/gui/misiones/{{ mision.identificador }}/cancelacion">
+    <button class="peligro">Cancelar misión</button>
+  </form>
+  {% elif mision.estado == "EnEjecucion" %}
+  <p class="nota">La misión está en ejecución: ya no se puede reasignar ni cancelar.</p>
+  {% endif %}
+{% endif %}
+
+{% if es_jefe %}
+  {% if mision.estado == "Asignada" %}
+  <div class="columnas">
+    <div class="tarjeta">
+      <h2 style="margin-top:0">Iniciar</h2>
+      <form method="post" action="/gui/misiones/{{ mision.identificador }}/inicio"><button>Iniciar misión</button></form>
+    </div>
+    <div class="tarjeta">
+      <h2 style="margin-top:0">Rechazar</h2>
+      <form method="post" action="/gui/misiones/{{ mision.identificador }}/rechazo" class="bloque">
+        <label for="justificacion">Justificación</label>
+        <textarea id="justificacion" name="justificacion" rows="2"></textarea>
+        <button class="peligro">Rechazar misión</button>
+      </form>
+    </div>
+  </div>
+  {% elif mision.estado == "EnEjecucion" %}
+  <div class="columnas">
+    <div class="tarjeta">
+      <h2 style="margin-top:0">Registrar una novedad</h2>
+      <form method="post" action="/gui/misiones/{{ mision.identificador }}/novedades" class="bloque">
+        <label for="texto">Novedad</label>
+        <textarea id="texto" name="texto" rows="2" required></textarea>
+        <button>Registrar novedad</button>
+      </form>
+    </div>
+    <div class="tarjeta">
+      <h2 style="margin-top:0">Finalizar</h2>
+      <form method="post" action="/gui/misiones/{{ mision.identificador }}/finalizacion" class="bloque">
+        <label for="resultado">Resultado</label>
+        <select id="resultado" name="resultado">{% for r in resultados %}<option value="{{ r.value }}">{{ r|legible }}</option>{% endfor %}</select>
+        <label for="tareas_realizadas">Tareas realizadas</label>
+        <textarea id="tareas_realizadas" name="tareas_realizadas" rows="2" required></textarea>
+        <button>Finalizar misión</button>
+      </form>
+    </div>
+  </div>
+  {% endif %}
+{% endif %}
+{% endblock %}

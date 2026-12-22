@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block titulo %}Avisos{% endblock %}
+{% block contenido %}
+{% set es_reportante = usuario.tiene_perfil(Perfil.REPORTANTE) %}
+<h1>{{ "Mis avisos" if es_reportante else "Avisos" }}</h1>
+
+{% if es_reportante %}
+<div class="tarjeta">
+  <h2>Registrar un aviso</h2>
+  <form method="post" action="/gui/avisos" class="bloque">
+    <label for="ubicacion">Ubicación</label>
+    <input id="ubicacion" name="ubicacion" required>
+    <div class="columnas">
+      <div>
+        <label for="tipo">Tipo de situación</label>
+        <select id="tipo" name="tipo">{% for t in tipos %}<option value="{{ t.value }}">{{ t|legible }}</option>{% endfor %}</select>
+      </div>
+      <div>
+        <label for="gravedad_estimada">Gravedad estimada</label>
+        <select id="gravedad_estimada" name="gravedad_estimada">{% for g in gravedades %}<option value="{{ g.value }}">{{ g|legible }}</option>{% endfor %}</select>
+      </div>
+    </div>
+    <label for="descripcion">Descripción</label>
+    <textarea id="descripcion" name="descripcion" rows="3" required></textarea>
+    <button>Registrar aviso</button>
+  </form>
+</div>
+{% else %}
+<form method="get" action="/gui/avisos" class="filtros">
+  <label>Estado
+    <select name="estado">
+      <option value="">Todos</option>
+      {% for e in estados %}<option value="{{ e }}" {{ "selected" if e == estado }}>{{ e|legible }}</option>{% endfor %}
+    </select>
+  </label>
+  <button class="secundario">Filtrar</button>
+</form>
+{% endif %}
+
+<table>
+  <tr><th>Aviso</th><th>Registrado</th><th>Ubicación</th><th>Tipo</th><th>Gravedad</th>{% if not es_reportante %}<th>Reportante</th>{% endif %}<th>Estado</th></tr>
+  {% for a in avisos %}
+  <tr>
+    <td><a href="/gui/avisos/{{ a.identificador }}">{{ a.identificador }}</a></td>
+    <td>{{ a.fecha_registro|fecha }}</td>
+    <td>{{ a.ubicacion }}</td>
+    <td>{{ a.tipo|legible }}</td>
+    <td>{{ a.gravedad_estimada|legible }}</td>
+    {% if not es_reportante %}<td>{{ a.reportante_id }}</td>{% endif %}
+    <td><span class="estado estado-{{ a.estado }}">{{ a.estado|legible }}</span></td>
+  </tr>
+  {% else %}
+  <tr><td colspan="7" class="nota">No hay avisos para mostrar.</td></tr>
+  {% endfor %}
+</table>
+{% endblock %}

@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block titulo %}Misiones{% endblock %}
+{% block contenido %}
+<h1>Misiones</h1>
+<form method="get" action="/gui/misiones" class="filtros">
+  <label>Estado
+    <select name="estado">
+      <option value="">Todos</option>
+      {% for e in estados %}<option value="{{ e }}" {{ "selected" if e == estado }}>{{ e|legible }}</option>{% endfor %}
+    </select>
+  </label>
+  <label>Unidad
+    <input name="unidad_id" value="{{ unidad_id or '' }}" placeholder="por ejemplo U1" size="10">
+  </label>
+  <button class="secundario">Filtrar</button>
+</form>
+<table>
+  <tr><th>Misión</th><th>Emergencia</th><th>Tipo</th><th>Objetivo</th><th>Creada</th><th>Unidad</th><th>Estado</th></tr>
+  {% for m in misiones %}
+  <tr>
+    <td><a href="/gui/misiones/{{ m.identificador }}">{{ m.identificador }}</a></td>
+    <td><a href="/gui/emergencias/{{ m.emergencia_id }}">{{ m.emergencia_id }}</a></td>
+    <td>{{ m.tipo_mision|legible }}</td>
+    <td>{{ m.objetivo }}</td>
+    <td>{{ m.fecha_creacion|fecha }}</td>
+    <td>{{ m.unidad_id or "-" }}</td>
+    <td><span class="estado estado-{{ m.estado }}">{{ m.estado|legible }}</span></td>
+  </tr>
+  {% else %}
+  <tr><td colspan="7" class="nota">No hay misiones para mostrar.</td></tr>
+  {% endfor %}
+</table>
+{% endblock %}

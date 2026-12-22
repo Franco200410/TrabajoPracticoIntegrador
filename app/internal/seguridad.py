@@ -6,6 +6,10 @@ from app.comun.domain import validarTexto
 
 # Todo con la libreria estandar de Python: no se agregan dependencias para la seguridad
 
+# Iteraciones de PBKDF2-HMAC-SHA256 recomendadas por OWASP. Hacen lento cada intento de adivinar
+# una contrasena; los tests la bajan para correr rapido
+ITERACIONES = 600_000
+
 
 class HasheadorContrasenas:
     # PBKDF2-HMAC-SHA256 con una sal aleatoria por cuenta. El hash guardado lleva el algoritmo,
@@ -13,7 +17,9 @@ class HasheadorContrasenas:
     #     pbkdf2_sha256$600000$<sal en hexadecimal>$<hash en hexadecimal>
     ALGORITMO = "pbkdf2_sha256"
 
-    def __init__(self, iteraciones=600_000):
+    def __init__(self, iteraciones=None):
+        if iteraciones is None:
+            iteraciones = ITERACIONES
         self._iteraciones = iteraciones
 
     def hashear(self, contrasena):

@@ -11,6 +11,7 @@ app/
   internal/             conexión a Mongo, reloj, identificadores, seguridad, carga inicial, errores HTTP
   comun/                catálogos y errores compartidos (TipoSituacion, Gravedad, CrceError)
   identidad/            cuentas, sesiones e inicio de sesión (domain, schemas, service, repository, router)
+  gui/                  interfaz gráfica: router y plantillas HTML (Jinja2)
   avisos/               domain, schemas, service, repository, router
   emergencias/          domain, schemas, service, repository, router (incluye misiones)
   recursos/             domain, schemas, service, repository, router (unidades y catálogo)
@@ -36,8 +37,8 @@ docker compose logs -f api db    # para diagnosticar si algo falla
 docker compose down              # detiene todo y conserva los datos (volumen mongo-data)
 ```
 
-La documentación interactiva queda en http://localhost:8000/docs.
-`docker compose down -v` borra también el volumen, es decir, todos los datos.
+La interfaz gráfica queda en http://localhost:8000/gui y la documentación interactiva de la API en http://localhost:8000/docs.
+`docker compose down -v` borra también el volumen, es decir, todos los datos: al volver a levantar, la API carga de nuevo las cuentas y las unidades de demostración.
 
 ## Correr la API fuera de Docker
 
@@ -58,7 +59,31 @@ El `.env` tiene que incluir `CRCE_CLAVE_DEMO` (la contraseña de las cuentas de 
 uv run pytest
 ```
 
-Incluye los tests del dominio (reglas e invariantes, escenarios PV) y los de los services, que usan repositorios en memoria y no necesitan MongoDB. Cada test de services arranca con las unidades de demostración cargadas y relee el estado desde los repositorios, así comprueba lo que efectivamente quedó guardado.
+Incluye los tests del dominio (reglas e invariantes, escenarios PV) y los de los services, que usan repositorios en memoria y no necesitan MongoDB. Cada test de services arranca con las unidades de demostración cargadas y relee el estado desde los repositorios, así comprueba lo que efectivamente quedó guardado. `tests/test_gui.py` recorre la interfaz gráfica como lo haría un navegador, incluido el escenario completo de PV19.
+
+## Interfaz gráfica
+
+Páginas HTML generadas en el servidor con plantillas Jinja2 (incluido en `fastapi[standard]`): formularios y listados, sin JavaScript. La interfaz usa los mismos services que la API, así que las reglas de negocio y los permisos se verifican en un solo lugar. Para entrar: http://localhost:8000/gui, con las cuentas de demostración.
+
+- Cada perfil ve en el menú solo sus opciones y entra a su página de inicio: el reportante a sus avisos, el operador a los avisos pendientes, el responsable a las unidades, el jefe a su unidad y el supervisor a las emergencias.
+- Los estados se muestran con colores (pendiente, asignada, en ejecución, finalizada, cancelada; libre, reservada; habilitada, en mantenimiento).
+- Si una operación no puede completarse, la página vuelve a mostrarse con el motivo de negocio (por ejemplo, cada requisito que la unidad no cumple). Una página fuera del perfil muestra el motivo del rechazo.
+- La sesión viaja en una cookie `HttpOnly` con el mismo token de `POST /sesion`. **Salir** la cierra.
+- Las fechas se muestran en hora de Argentina (UTC-3); el sistema las guarda en UTC.
+
+### Guion para la demostración de PV19
+
+Con los datos recién cargados (si hace falta, `docker compose down -v` y `docker compose up -d`):
+
+1. **R1 (reportante):** registra un aviso de inundación en Barrio Costanero, gravedad alta, y agrega una nota.
+2. **O1 (operador):** en *Avisos pendientes* abre el aviso y lo acepta: se crea la emergencia. Crea una misión de rescate e intenta asignarle **U2**: se rechaza porque U2 tiene un solo rescatista.
+3. **RR1 (responsable):** en *Unidades → U2* agrega a **P8 Hugo** (rescatista libre).
+4. **O1:** vuelve a la misión y asigna U2: queda *Asignada* y U2 pasa a *Reservada*.
+5. **J2 (jefe de U2):** en *Mi unidad* ve la misión, la inicia, registra una novedad y la finaliza con resultado satisfactorio.
+6. **S1 (supervisora):** en *Emergencias* abre la emergencia, la cierra y consulta *Ver el historial de esta emergencia*.
+7. **R1:** abre su aviso y ve el estado de la emergencia (cerrada), sin misiones ni recursos.
+
+Los casos negativos están cubiertos por la colección Bruno.
 
 ## Colección Bruno
 
@@ -67,6 +92,8 @@ Bruno es un cliente para probar APIs: cada solicitud (método, URL, cuerpo y ver
 1. Con la API levantada, abrí Bruno y elegí **Open Collection** → carpeta `bruno/`.
 2. Arriba a la derecha seleccioná el entorno **local** (`baseUrl = http://localhost:8000`).
 3. Click derecho sobre la colección → **Run** para correr todas las solicitudes en orden.
+
+La colección parte de las unidades de demostración tal como se cargan al arrancar. Si antes usaste la interfaz y dejaste misiones en curso o unidades modificadas (por ejemplo, después de ensayar PV19), reiniciá los datos con `docker compose down -v` y `docker compose up -d`.
 
 La carpeta `00 Sesion` inicia sesión con cada usuario de demo y guarda su token (`tokenR1`, `tokenO1`, etc.); el resto de las solicitudes lo envía como `Authorization: Bearer`. Los tokens viven mientras Bruno está abierto: para correr una carpeta suelta después de reabrirlo, corré antes `00 Sesion`.
 

@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block titulo %}Iniciar sesión{% endblock %}
+{% block contenido %}
+<div class="tarjeta" style="max-width: 380px; margin: 40px auto;">
+  <h1>Iniciar sesión</h1>
+  <form method="post" action="/gui/login" class="bloque">
+    <label for="username">Usuario</label>
+    <input id="username" name="username" value="{{ username or '' }}" autocomplete="username" required autofocus>
+    <label for="password">Contraseña</label>
+    <input id="password" name="password" type="password" autocomplete="current-password" required>
+    <button>Ingresar</button>
+  </form>
+  <p class="nota">Cuentas de demostración: R1 y R2 (reportantes), O1 (operador), RR1 (responsable de recursos),
+    J1 y J2 (jefes de unidad), S1 (supervisora). La contraseña está en el README.</p>
+</div>
+{% endblock %}

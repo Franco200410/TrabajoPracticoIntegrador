@@ -1,0 +1,29 @@
+<div class="columnas">
+  <div class="tarjeta">
+    <dl>
+      <dt>Base</dt><dd>{{ unidad.base.identificador }} · {{ unidad.base.ubicacion }}</dd>
+      <dt>Jefe</dt><dd>{% for p in unidad.dotacion if p.identificador == unidad.jefe_id %}{{ p.identificador }} {{ p.nombre }}{% endfor %}</dd>
+      <dt>Condición</dt><dd><span class="estado estado-{{ unidad.condicion_servicio.value }}">{{ unidad.condicion_servicio|legible }}</span></dd>
+      <dt>Compromiso</dt><dd><span class="estado estado-{{ unidad.compromiso }}">{{ unidad.compromiso|legible }}</span></dd>
+      <dt>Vehículo</dt>
+      <dd>{{ unidad.vehiculo.identificador }} · {{ unidad.vehiculo.categoria|legible }}{% if unidad.vehiculo.capacidad_evacuados %} ({{ unidad.vehiculo.capacidad_evacuados }} personas){% endif %}
+        · <span class="estado estado-{{ unidad.vehiculo.estado.value }}">{{ unidad.vehiculo.estado|legible }}</span></dd>
+    </dl>
+  </div>
+  <div class="tarjeta">
+    <strong>Dotación</strong>
+    <ul>
+      {% for p in unidad.dotacion %}
+      <li>{{ p.identificador }} {{ p.nombre }} ({% for c in p.competencias %}{{ c|legible }}{{ ", " if not loop.last }}{% endfor %}){{ " · jefe" if p.identificador == unidad.jefe_id }}</li>
+      {% endfor %}
+    </ul>
+    <strong>Equipamiento</strong>
+    <ul>
+      {% for e in unidad.equipamiento %}
+      <li>{{ e.identificador }} {{ e.categoria|legible }} · <span class="estado estado-{{ e.estado.value }}">{{ e.estado|legible }}</span></li>
+      {% else %}
+      <li class="nota">Sin equipamiento</li>
+      {% endfor %}
+    </ul>
+  </div>
+</div>

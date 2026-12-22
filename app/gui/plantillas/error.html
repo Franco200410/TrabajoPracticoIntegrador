@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block titulo %}No disponible{% endblock %}
+{% block contenido %}
+<div class="tarjeta">
+  <h1>No se puede mostrar esta página</h1>
+  <p class="aviso error">{{ detalle }}</p>
+  <p><a href="/gui">Volver al inicio</a></p>
+</div>
+{% endblock %}
